@@ -2,6 +2,7 @@ import { http } from "./http-client";
 import { IDayView, IEditFoodInput, IFoodLog, ILogFoodInput } from "../models/food-log";
 import { IDailySummary } from "../models/daily-summary";
 import { IWeeklyDeficit } from "../models/deficit";
+import { IStreak } from "../models/streak";
 import { ILogSavedFoodInput } from "../models/saved-food";
 
 // Query params for GET /api/food/history (backend parses these as date bounds).
@@ -66,5 +67,11 @@ export const foodService = {
     // source of truth for both weekly components; no deficit math on the client.
     getWeeklyDeficit(date?: string): Promise<IWeeklyDeficit> {
         return http.get<IWeeklyDeficit>("/food/deficit", { params: date ? { date } : {} });
+    },
+
+    // GET /api/food/streak — current + best calorie-goal streak and today's status,
+    // always as of today in the user's timezone (not the selected day).
+    getStreak(): Promise<IStreak> {
+        return http.get<IStreak>("/food/streak");
     },
 };

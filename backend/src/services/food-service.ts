@@ -12,6 +12,7 @@ import {
 } from "../models/client-error";
 import { EditFoodInput, HistoryRange, LogFoodInput, SummaryRange } from "../types/food";
 import { WeeklyDeficitResult } from "../types/deficit";
+import { StreakResult } from "../types/streak";
 import { LogSavedFoodInput } from "../types/saved-food";
 import { NutritionTotals } from "../types/nutrition";
 import { BaseService } from "./base-service";
@@ -31,6 +32,7 @@ import {
     calculateEnergy,
     computeWeeklyDeficit,
 } from "../utils/energy";
+import { StreakDayInput, computeStreak } from "../utils/streak";
 
 // See note on TS2589 — see food-service edits for the original rationale.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -329,6 +331,36 @@ class FoodService extends BaseService<IFoodLog> {
 
         const math = computeWeeklyDeficit(days);
         return { weekStart: start, weekEnd: end, maintenance, ...math };
+    }
+
+    /**
+     * The calorie-goal streak, calculated from DailySummary on every request (never
+     * stored, so it can't drift: any log/edit/delete on a past day already rebuilds
+     * that day's summary). Only gathers the data; the rules are in utils/streak.ts.
+     */
+    public async getStreak(userId: string): Promise<StreakResult> {
+        const timezone = await this.getUserTimezone(userId);
+        const today = toDateStringInTz(new Date(), timezone);
+
+        const uid = new Types.ObjectId(userId);
+        const filter: AnyFilter = { userId: uid, date: { $lte: today } };
+        const goalFilter: AnyFilter = { userId: uid };
+        const [summaries, goal] = await Promise.all([
+            DailySummary.find(filter, "date logCount totals.calories goalSnapshot.calories").lean().exec(),
+            Goal.findOne(goalFilter, "calories").lean().exec(),
+        ]);
+
+        const days: StreakDayInput[] = summaries.map((s) => {
+            const snapshotCalories = (s.goalSnapshot as { calories?: unknown } | undefined)?.calories;
+            return {
+                date: s.date,
+                logCount: s.logCount ?? 0,
+                calories: s.totals?.calories ?? 0,
+                snapshotTarget: typeof snapshotCalories === "number" ? snapshotCalories : undefined,
+            };
+        });
+
+        return computeStreak(days, today, goal?.calories ?? null);
     }
 
     // Maintenance source, in priority order: (1) the persisted user.maintenanceCalories,

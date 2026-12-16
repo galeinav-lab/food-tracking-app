@@ -76,6 +76,20 @@ const routes = [
     [/^\/api\/weight/, () => [80.4, 80.1, 79.9, 79.6, 79.5].map((kg, i) => ({ _id: "w" + i, userId: "u1", weightKg: kg, date: days[i], createdAt: ts, updatedAt: ts }))],
 ];
 
+// GET /api/food/streak, one canned response per state; GET /__streak?state=X picks it
+// ("error" answers 500 for the card's retry state). Default: a 4-day streak, today pending.
+const streakStates = {
+    none: { current: 0, best: 0, todayStatus: "not_logged" },
+    pending: { current: 4, best: 12, todayStatus: "not_logged" },
+    in_progress: { current: 4, best: 12, todayStatus: "in_progress" },
+    reached: { current: 5, best: 12, todayStatus: "reached" },
+    over: { current: 4, best: 12, todayStatus: "over" },
+    milestone7: { current: 7, best: 7, todayStatus: "reached" },
+    milestone100: { current: 100, best: 100, todayStatus: "reached" },
+};
+let streakState = "pending";
+let streakHits = 0; // GET /__streak returns how many times the card fetched (refetch checks)
+
 let delayMs = 0; // GET /__slow?ms=N to hold responses (skeleton screenshots)
 let broken = false; // GET /__broken?on=1: meals arrive without totals, so a render crashes (ErrorBoundary screen)
 http.createServer((req, res) => {
@@ -85,6 +99,18 @@ http.createServer((req, res) => {
     res.setHeader("Access-Control-Allow-Methods", "GET,POST,PUT,PATCH,DELETE,OPTIONS");
     if (req.method === "OPTIONS") return res.end();
     if (url.pathname === "/__slow") { delayMs = Number(url.searchParams.get("ms") ?? 0); return res.end("ok"); }
+    if (url.pathname === "/__streak") {
+        if (url.searchParams.has("state")) { streakState = url.searchParams.get("state"); streakHits = 0; }
+        return res.end(JSON.stringify({ state: streakState, hits: streakHits }));
+    }
+    if (url.pathname === "/api/food/streak") {
+        streakHits++;
+        if (streakState === "error") {
+            return setTimeout(() => { res.statusCode = 500; res.end(JSON.stringify({ success: false, error: "Mock failure", status: 500 })); }, delayMs);
+        }
+        const data = streakStates[streakState] ?? streakStates.pending;
+        return setTimeout(() => res.end(JSON.stringify({ success: true, data })), delayMs);
+    }
     if (url.pathname === "/__broken") { broken = url.searchParams.get("on") === "1"; return res.end("ok"); }
     res.setHeader("Content-Type", "application/json");
     // Login always fails here — used only to screenshot the form's error state.

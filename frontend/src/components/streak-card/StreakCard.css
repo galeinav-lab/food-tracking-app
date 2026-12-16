@@ -1,0 +1,145 @@
+/* Compact streak card on Home, under the greeting. Surface = .card .glass;
+   chips = .chip / .chip-accent (index.css). Shape, layout and type only. */
+.streak {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+    padding: var(--space-md) var(--space-lg);
+}
+
+.streak-main {
+    display: flex;
+    align-items: center;
+    gap: var(--space-md);
+}
+
+/* Round badge behind the flame: neutral with no streak, accent tint when lit. */
+.streak-flame {
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: var(--r-pill);
+    background: var(--surface-2);
+    color: var(--muted);
+}
+
+.streak-flame-lit {
+    background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--surface);
+    color: var(--accent-ink);
+}
+
+/* A small pop when today counts. The global reduced-motion rule shortens it;
+   this turns it off outright. */
+.streak-flame-pop {
+    animation: streak-pop var(--dur-slow) var(--ease-spring) both;
+}
+
+@keyframes streak-pop {
+    from {
+        transform: scale(0.85);
+    }
+    to {
+        transform: scale(1);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .streak-flame-pop {
+        animation: none;
+    }
+}
+
+.streak-count {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--space-sm);
+    row-gap: 2px;
+}
+
+.streak-now {
+    margin: 0;
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+}
+
+.streak-num {
+    font-family: var(--font-head);
+    font-size: var(--text-xl);
+    font-weight: 800;
+    letter-spacing: var(--tracking-tight);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+}
+
+.streak-unit {
+    font-size: var(--text-sm);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.streak-best {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    padding-left: var(--space-md);
+    border-left: 1px solid var(--border);
+}
+
+.streak-best-num {
+    font-family: var(--font-head);
+    font-size: var(--text-md);
+    font-weight: 800;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+}
+
+.streak-best-cap {
+    font-size: var(--text-xs);
+    color: var(--muted);
+}
+
+.streak-line {
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--muted);
+}
+
+/* Loading: badge + two lines, roughly the real card's height. */
+.streak.streak-skel {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-md);
+    min-height: 96px;
+}
+
+.streak-skel-text {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+}
+
+.streak.streak-msg {
+    flex-direction: row;
+    gap: var(--space-md);
+    align-items: center;
+    justify-content: space-between;
+    color: var(--muted);
+    font-size: var(--text-sm);
+}
+
+.streak-msg p {
+    margin: 0;
+}
+
+.streak-msg .btn {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}

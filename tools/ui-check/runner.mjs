@@ -34,7 +34,8 @@ const themeJs = (job) => {
 const HELPERS = `const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const set = (sel, v) => { const el = document.querySelector(sel); const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype; Object.getOwnPropertyDescriptor(proto, "value").set.call(el, v); el.dispatchEvent(new Event("input", { bubbles: true })); };
 const click = (sel, i = 0) => document.querySelectorAll(sel)[i].click();
-const slow = (ms) => fetch("${MOCK}/__slow?ms=" + ms);`;
+const slow = (ms) => fetch("${MOCK}/__slow?ms=" + ms);
+const streak = (state) => fetch("${MOCK}/__streak?state=" + state);`;
 
 // Same-origin visit first so the fake (mock-only) session can be seeded in localStorage.
 export async function prepare({ send }) {
@@ -49,8 +50,14 @@ export async function runJob({ send, evaluate }, job, { dpr = 2 } = {}) {
     await send("Emulation.setDeviceMetricsOverride", { width: job.width, height: job.height, deviceScaleFactor: dpr, mobile: true });
     await fetch(`${MOCK}/__slow?ms=${job.slow ?? 0}`);
     await fetch(`${MOCK}/__broken?on=${job.broken ? 1 : 0}`); // ErrorBoundary screen
+    await fetch(`${MOCK}/__streak?state=${job.streak ?? "pending"}`); // Home streak card state
     await evaluate(sessionJs(job.session));
     await evaluate(themeJs(job));
+    // The streak toast shows once a day per device: start each job with it unseen
+    // unless the job says it was already shown today.
+    await evaluate(job.streakToastShown
+        ? `localStorage.setItem("ft_streak_toast", JSON.stringify({ userId: "u1", date: new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem" }).format(new Date()) })); true`
+        : `localStorage.removeItem("ft_streak_toast"); true`);
     await send("Page.navigate", { url: APP + job.path });
     await sleep(job.wait ?? 3500); // data + entrance animations settle
     if (job.click) { await evaluate(`document.querySelector(${JSON.stringify(job.click)})?.click(); true`); await sleep(800); }

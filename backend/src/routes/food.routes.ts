@@ -17,3 +17,4 @@ foodRouter.get("/history", foodController.getHistory);
 foodRouter.get("/day/:date", foodController.getDay);
 foodRouter.get("/summaries", foodController.getSummaries);
 foodRouter.get("/deficit", foodController.getWeeklyDeficit);
+foodRouter.get("/streak", foodController.getStreak);

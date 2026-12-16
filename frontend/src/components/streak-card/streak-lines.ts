@@ -121,3 +121,8 @@ export function pickStreakLine(streak: IStreak, today: string): string {
     const index = (dateStringToDayNumber(today) + SITUATION_ORDER.indexOf(situation)) % lines.length;
     return lines[index]({ days: formatDays(streak.current) });
 }
+
+/** The one success toast for the moment today first counts. */
+export function streakReachedToast(current: number): string {
+    return current === 1 ? "Goal reached! Your streak starts today." : `Goal reached! ${formatDays(current)} in a row.`;
+}

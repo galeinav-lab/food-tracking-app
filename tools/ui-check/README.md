@@ -6,7 +6,7 @@ They are **not** imported by the app and not part of any build. Node 22+ (built-
 
 | File | What it does |
 |---|---|
-| `mock-api.mjs` | Mock NutriTrack API on `:5055` returning canned sample data in the `{ success, data }` envelope (goals, day view, deficit, summaries, water, exercise, weight, strength list, saved foods, onboarding). Login always answers 401 so the form's error state can be captured. `GET /__slow?ms=N` delays every response (loading states); `GET /__broken?on=1` sends meals without totals so a render crashes (ErrorBoundary screen). |
+| `mock-api.mjs` | Mock NutriTrack API on `:5055` returning canned sample data in the `{ success, data }` envelope (goals, day view, deficit, summaries, water, exercise, weight, strength list, saved foods, onboarding). Login always answers 401 so the form's error state can be captured. `GET /__slow?ms=N` delays every response (loading states); `GET /__broken?on=1` sends meals without totals so a render crashes (ErrorBoundary screen). `GET /__streak?state=X` picks the `/api/food/streak` answer (`none`, `pending`, `in_progress`, `reached`, `over`, `milestone7`, `milestone100`, `error` = 500) and resets its fetch count; `GET /__streak` returns `{ state, hits }`. |
 | `shoot.mjs` | Opens the running frontend in headless Chrome, seeds a fake session in localStorage, runs each job (viewport, route, optional clicks/actions/scroll/CSS) and saves PNGs at 2× scale. |
 | `contact.mjs` | Builds a labelled grid ("contact sheet") from a list of PNGs. |
 | `compare.mjs` | Pixel-diffs `P-current.png` vs `P-proposed.png` pairs and writes side-by-side composites. |
@@ -14,7 +14,7 @@ They are **not** imported by the app and not part of any build. Node 22+ (built-
 | `runner.mjs` | The job runner shared by `shoot.mjs` and `audit.mjs` (session, viewport, route, actions, CSS, scroll). |
 | `check-action-menu.mjs` | Drives `<ActionMenu>` with real mouse/keyboard events (open, ↑/↓/Home/End, Escape, outside tap, Tab, Enter) and prints the ARIA + focus state after each step. |
 | `cdp.mjs` | Shared Chrome DevTools Protocol client: reuses Chrome on `:9333` or starts a headless one. |
-| `jobs/*.json` | `audit.json` (every route + menu/sheet/toast/report/crash states, for `audit.mjs`), `light-final.json` (every screen + key states at 375/412px, the current contact sheets), `sweep.json`, `pages.json`, `forms.json`, `dashboard-secondary.json`, `dashboard-core.json`. `blur-compare.json` / `glow-compare.json` are from the earlier dark theme. |
+| `jobs/*.json` | `streak.json` (Home streak card in every state at 320/360px, the reached toast, and theme/accent variants), `audit.json` (every route + menu/sheet/toast/report/crash states, for `audit.mjs`), `light-final.json` (every screen + key states at 375/412px, the current contact sheets), `sweep.json`, `pages.json`, `forms.json`, `dashboard-secondary.json`, `dashboard-core.json`. `blur-compare.json` / `glow-compare.json` are from the earlier dark theme. |
 
 ## Run
 
@@ -53,6 +53,9 @@ or `CDP_PORT` via environment variables when the defaults don't fit.
 - `actions`: async JS run in the page with helpers `set(selector, value)` (fires React's input
   event), `click(selector, index?)`, `sleep(ms)`, `slow(ms)` (toggle the mock's delay mid-job).
 - `slow`: mock delay applied before the route loads (capture skeletons with a short `wait`).
+- `streak`: the streak card's mock state (see `/__streak` above); default `pending`. Each job starts
+  with the "goal reached" toast unseen for today; `streakToastShown: true` marks it as already shown.
+  `actions` also get `streak(state)` to switch it mid-job.
 - `broken`: `true` makes the mock send meals without totals, so the page crashes into the ErrorBoundary.
 - `scroll`: a pixel offset, a CSS selector (that element is scrolled to the top of the screen),
   `"text-under-nav"` (meal rows behind the bottom nav), or `"keep"` (wherever `actions` scrolled).

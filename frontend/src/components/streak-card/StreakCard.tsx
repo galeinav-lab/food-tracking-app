@@ -1,9 +1,11 @@
 import { type JSX, useCallback, useEffect, useRef, useState } from "react";
 import { foodService } from "../../services/food.service";
+import { toastBus } from "../../services/toast-bus";
+import { useAppSelector } from "../../store/hooks";
 import { IStreak } from "../../models/streak";
 import { todayInTimeZone } from "../../utils/date";
 import Skeleton, { SkeletonGroup } from "../skeleton/Skeleton";
-import { formatDays, pickStreakLine } from "./streak-lines";
+import { formatDays, pickStreakLine, streakReachedToast } from "./streak-lines";
 import "./StreakCard.css";
 
 interface StreakCardProps {
@@ -11,11 +13,32 @@ interface StreakCardProps {
     refreshKey: number;
 }
 
+// Which user + day the "goal reached" toast was last shown for, per device. Kept
+// in localStorage so a reload or refetch can't show it twice in one day.
+const TOAST_KEY = "ft_streak_toast";
+
+function toastAlreadyShown(userId: string, today: string): boolean {
+    try {
+        const saved = JSON.parse(localStorage.getItem(TOAST_KEY) ?? "null") as { userId?: string; date?: string } | null;
+        return saved?.userId === userId && saved?.date === today;
+    } catch {
+        return false;
+    }
+}
+
+function rememberToast(userId: string, today: string): void {
+    try {
+        localStorage.setItem(TOAST_KEY, JSON.stringify({ userId, date: today }));
+    } catch {
+        // Storage unavailable (private mode): the toast may repeat, nothing breaks.
+    }
+}
+
 function FlameIcon(): JSX.Element {
     return (
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M12 2.5c.6 3.2 2.6 4.9 4.3 6.8 1.6 1.8 2.7 3.6 2.7 5.9a7 7 0 0 1-14 0c0-2.4 1.1-4.3 2.6-5.8.3 1.4 1 2.4 2 2.9-.4-3.4.6-6.9 2.4-9.8z" />
-            <path d="M12 14c.8 1 1.8 1.9 1.8 3.3a1.8 1.8 0 0 1-3.6 0c0-1.3.8-2.3 1.8-3.3z" fill="currentColor" stroke="none" />
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M12 22a7 7 0 0 0 7-7c0-3.5-2.4-6-4.2-8.3-.4 1.9-1.3 3.1-2.5 3.8C12.6 7 11.4 4.3 9 2c.2 3.3-1.6 5.6-3 7.6C4.9 11.3 5 13 5 15a7 7 0 0 0 7 7z" />
+            <path d="M12 21.2c-1.8 0-3-1.3-3-3 0-1.6 1.2-2.7 2.1-4.1.4 1 1 1.5 1.8 1.7.1-.9.6-1.5 1.1-2 .7 1.2 1 2.2 1 3.4 0 1.7-1.2 3-3 3z" fill="currentColor" stroke="none" />
         </svg>
     );
 }
@@ -24,6 +47,7 @@ function FlameIcon(): JSX.Element {
 // whatever day the date strip shows, so it refetches on refreshKey only.
 // Every number comes from GET /api/food/streak; no streak math here.
 function StreakCard({ timeZone, refreshKey }: StreakCardProps): JSX.Element {
+    const userId = useAppSelector((state) => state.auth.user?._id) ?? "";
     const [streak, setStreak] = useState<IStreak | null>(null);
     const [loading, setLoading] = useState(true);
     const [loadError, setLoadError] = useState(false);
@@ -38,6 +62,12 @@ function StreakCard({ timeZone, refreshKey }: StreakCardProps): JSX.Element {
             const res = await foodService.getStreak();
             if (id !== reqId.current) return;
             setStreak(res);
+            // The first time today is seen as reached: one success toast, once a day.
+            const today = todayInTimeZone(timeZone);
+            if (res.todayStatus === "reached" && userId && !toastAlreadyShown(userId, today)) {
+                rememberToast(userId, today);
+                toastBus.show({ kind: "success", headline: streakReachedToast(res.current) });
+            }
         } catch (err) {
             if (id !== reqId.current) return;
             console.error("Failed to load streak", err);
@@ -45,7 +75,7 @@ function StreakCard({ timeZone, refreshKey }: StreakCardProps): JSX.Element {
         } finally {
             if (id === reqId.current) setLoading(false);
         }
-    }, []);
+    }, [timeZone, userId]);
 
     useEffect(() => {
         void load();

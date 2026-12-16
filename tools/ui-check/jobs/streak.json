@@ -1,0 +1,293 @@
+[
+ {
+  "name": "320-streak-none",
+  "width": 320,
+  "height": 568,
+  "path": "/",
+  "streak": "none"
+ },
+ {
+  "name": "320-streak-pending",
+  "width": 320,
+  "height": 568,
+  "path": "/",
+  "streak": "pending"
+ },
+ {
+  "name": "320-streak-in_progress",
+  "width": 320,
+  "height": 568,
+  "path": "/",
+  "streak": "in_progress"
+ },
+ {
+  "name": "320-streak-reached",
+  "width": 320,
+  "height": 568,
+  "path": "/",
+  "streak": "reached"
+ },
+ {
+  "name": "320-streak-over",
+  "width": 320,
+  "height": 568,
+  "path": "/",
+  "streak": "over"
+ },
+ {
+  "name": "320-streak-milestone7",
+  "width": 320,
+  "height": 568,
+  "path": "/",
+  "streak": "milestone7"
+ },
+ {
+  "name": "320-streak-milestone100",
+  "width": 320,
+  "height": 568,
+  "path": "/",
+  "streak": "milestone100"
+ },
+ {
+  "name": "320-streak-error",
+  "width": 320,
+  "height": 568,
+  "path": "/",
+  "streak": "error"
+ },
+ {
+  "name": "320-streak-loading",
+  "width": 320,
+  "height": 568,
+  "path": "/",
+  "slow": 4000,
+  "wait": 900
+ },
+ {
+  "name": "320-streak-reached-toast-already-shown",
+  "width": 320,
+  "height": 568,
+  "path": "/",
+  "streak": "reached",
+  "streakToastShown": true
+ },
+ {
+  "name": "320-streak-past-day-selected",
+  "width": 320,
+  "height": 568,
+  "path": "/",
+  "streak": "pending",
+  "actions": "click('.ds-week button', 0);",
+  "afterWait": 1500
+ },
+ {
+  "name": "360-streak-none",
+  "width": 360,
+  "height": 740,
+  "path": "/",
+  "streak": "none"
+ },
+ {
+  "name": "360-streak-pending",
+  "width": 360,
+  "height": 740,
+  "path": "/",
+  "streak": "pending"
+ },
+ {
+  "name": "360-streak-in_progress",
+  "width": 360,
+  "height": 740,
+  "path": "/",
+  "streak": "in_progress"
+ },
+ {
+  "name": "360-streak-reached",
+  "width": 360,
+  "height": 740,
+  "path": "/",
+  "streak": "reached"
+ },
+ {
+  "name": "360-streak-over",
+  "width": 360,
+  "height": 740,
+  "path": "/",
+  "streak": "over"
+ },
+ {
+  "name": "360-streak-milestone7",
+  "width": 360,
+  "height": 740,
+  "path": "/",
+  "streak": "milestone7"
+ },
+ {
+  "name": "360-streak-milestone100",
+  "width": 360,
+  "height": 740,
+  "path": "/",
+  "streak": "milestone100"
+ },
+ {
+  "name": "360-streak-error",
+  "width": 360,
+  "height": 740,
+  "path": "/",
+  "streak": "error"
+ },
+ {
+  "name": "360-streak-loading",
+  "width": 360,
+  "height": 740,
+  "path": "/",
+  "slow": 4000,
+  "wait": 900
+ },
+ {
+  "name": "360-streak-reached-toast-already-shown",
+  "width": 360,
+  "height": 740,
+  "path": "/",
+  "streak": "reached",
+  "streakToastShown": true
+ },
+ {
+  "name": "360-streak-past-day-selected",
+  "width": 360,
+  "height": 740,
+  "path": "/",
+  "streak": "pending",
+  "actions": "click('.ds-week button', 0);",
+  "afterWait": 1500
+ },
+ {
+  "name": "375-streak-becomes-reached",
+  "width": 375,
+  "height": 667,
+  "path": "/",
+  "streak": "in_progress",
+  "actions": "await streak('reached'); click('a[href=\"/history\"]'); await sleep(1200); click('a[href=\"/\"]');",
+  "afterWait": 1800
+ },
+ {
+  "name": "360-streak-reached-dark-lime",
+  "width": 360,
+  "height": 740,
+  "path": "/",
+  "streak": "reached",
+  "theme": "dark",
+  "accent": "lime",
+  "streakToastShown": true
+ },
+ {
+  "name": "360-streak-none-dark-lime",
+  "width": 360,
+  "height": 740,
+  "path": "/",
+  "streak": "none",
+  "theme": "dark",
+  "accent": "lime",
+  "streakToastShown": true
+ },
+ {
+  "name": "360-streak-over-dark-lime",
+  "width": 360,
+  "height": 740,
+  "path": "/",
+  "streak": "over",
+  "theme": "dark",
+  "accent": "lime",
+  "streakToastShown": true
+ },
+ {
+  "name": "360-streak-reached-dark-purple",
+  "width": 360,
+  "height": 740,
+  "path": "/",
+  "streak": "reached",
+  "theme": "dark",
+  "accent": "purple",
+  "streakToastShown": true
+ },
+ {
+  "name": "360-streak-none-dark-purple",
+  "width": 360,
+  "height": 740,
+  "path": "/",
+  "streak": "none",
+  "theme": "dark",
+  "accent": "purple",
+  "streakToastShown": true
+ },
+ {
+  "name": "360-streak-over-dark-purple",
+  "width": 360,
+  "height": 740,
+  "path": "/",
+  "streak": "over",
+  "theme": "dark",
+  "accent": "purple",
+  "streakToastShown": true
+ },
+ {
+  "name": "360-streak-reached-light-blue",
+  "width": 360,
+  "height": 740,
+  "path": "/",
+  "streak": "reached",
+  "theme": "light",
+  "accent": "blue",
+  "streakToastShown": true
+ },
+ {
+  "name": "360-streak-none-light-blue",
+  "width": 360,
+  "height": 740,
+  "path": "/",
+  "streak": "none",
+  "theme": "light",
+  "accent": "blue",
+  "streakToastShown": true
+ },
+ {
+  "name": "360-streak-over-light-blue",
+  "width": 360,
+  "height": 740,
+  "path": "/",
+  "streak": "over",
+  "theme": "light",
+  "accent": "blue",
+  "streakToastShown": true
+ },
+ {
+  "name": "360-streak-reached-light-orange",
+  "width": 360,
+  "height": 740,
+  "path": "/",
+  "streak": "reached",
+  "theme": "light",
+  "accent": "orange",
+  "streakToastShown": true
+ },
+ {
+  "name": "360-streak-none-light-orange",
+  "width": 360,
+  "height": 740,
+  "path": "/",
+  "streak": "none",
+  "theme": "light",
+  "accent": "orange",
+  "streakToastShown": true
+ },
+ {
+  "name": "360-streak-over-light-orange",
+  "width": 360,
+  "height": 740,
+  "path": "/",
+  "streak": "over",
+  "theme": "light",
+  "accent": "orange",
+  "streakToastShown": true
+ }
+]

@@ -4,6 +4,7 @@ import { useRefresh } from "../../context/refresh-context";
 import DailyDashboard from "../daily-dashboard/DailyDashboard";
 import DateStrip from "../date-strip/DateStrip";
 import WeeklyRing from "../weekly-ring/WeeklyRing";
+import StreakCard from "../streak-card/StreakCard";
 import Water from "../water/Water";
 import MealList from "../meal-list/MealList";
 import ExerciseList from "../exercise-list/ExerciseList";
@@ -36,6 +37,9 @@ function Home(): JSX.Element {
                 <p className="home-hi">Hi, {firstName}</p>
                 <p className="home-date">{isToday ? "Today" : formatDateLabel(selectedDate)}</p>
             </header>
+
+            {/* Always today's real streak, whichever day the strip shows. */}
+            <StreakCard timeZone={timeZone} refreshKey={refreshKey} />
 
             <DailyDashboard date={selectedDate} refreshKey={refreshKey} />
 

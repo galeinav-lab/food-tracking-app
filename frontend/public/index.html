@@ -7,6 +7,31 @@
          which makes env(safe-area-inset-*) report real values (otherwise iOS returns 0). -->
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#E9E9EE" />
+    <!-- Pre-paint theme: sets data-theme / data-accent before the app loads so dark
+         users never see a light flash. Mirrors readThemePrefs + applyTheme in
+         src/styles/theme.ts; invalid or missing values fall back to Light + Lime.
+         The two theme-color values match --bg in src/index.css. -->
+    <script>
+      (function () {
+        var mode = "light";
+        var accent = "lime";
+        try {
+          var saved = JSON.parse(localStorage.getItem("ft_theme") || "{}");
+          if (["light", "dark", "system"].indexOf(saved.mode) !== -1) mode = saved.mode;
+          if (["lime", "blue", "purple", "orange"].indexOf(saved.accent) !== -1) accent = saved.accent;
+        } catch (e) {}
+        if (mode === "system") {
+          mode = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        }
+        var root = document.documentElement;
+        root.setAttribute("data-theme", mode);
+        root.setAttribute("data-accent", accent);
+        if (mode === "dark") {
+          root.style.backgroundColor = "#0E0F12";
+          document.querySelector('meta[name="theme-color"]').setAttribute("content", "#0E0F12");
+        }
+      })();
+    </script>
     <meta
       name="description"
       content="Web site created using create-react-app"

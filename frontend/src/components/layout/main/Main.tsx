@@ -13,6 +13,7 @@ import Settings from "../../settings/Settings";
 import GoalsEdit from "../../goals-edit/GoalsEdit";
 import SavedFoods from "../../saved-foods/SavedFoods";
 import Strength from "../../strength/Strength";
+import Customize from "../../customize/Customize";
 import OnboardingWizard from "../../onboarding/OnboardingWizard";
 import "./Main.css";
 
@@ -50,6 +51,7 @@ function Main(): JSX.Element {
                             <Route path="/strength" element={<Strength />} />
                             <Route path="/settings" element={<Settings />} />
                             <Route path="/settings/goals" element={<GoalsEdit />} />
+                            <Route path="/settings/customize" element={<Customize />} />
                         {/* Recalculate targets: the onboarding wizard in update mode,
                             for already-onboarded users (the /onboarding guard is untouched). */}
                         <Route

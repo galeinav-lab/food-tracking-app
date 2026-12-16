@@ -129,6 +129,24 @@
     --glass-border: rgba(17, 18, 20, 0.05);
     --glass-highlight: 0 0 0 0 transparent; /* no edge highlight on light */
 
+    /* Charts (rings, recharts). styles/colors.ts points at these as var() strings.
+       The accent pair follows the accent: --accent-ring is the arc stroke (one step
+       deeper than the lime fill so it holds up on white), --accent-line the data line. */
+    --accent-ring: #84CC16;
+    --accent-line: #4D7C0F;
+    --chart-grid: rgba(17, 18, 20, 0.07);
+    --chart-cursor: rgba(17, 18, 20, 0.04); /* hovered column */
+    --chart-bar-track: rgba(17, 18, 20, 0.04); /* empty column (day not logged) */
+    --chart-bar-deficit: #16A34A;
+    --chart-bar-surplus: #D97706;
+    --tooltip-shadow: 0 8px 24px rgba(17, 18, 20, 0.12);
+
+    /* Customize page swatches: each accent's fill in this mode, whatever accent is active */
+    --swatch-lime: #A3E635;
+    --swatch-blue: #2563EB;
+    --swatch-purple: #7C3AED;
+    --swatch-orange: #FB923C;
+
     /* Motion — entrances ease-out, exits ease-in, springs for playful pops */
     --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
     --ease-in: cubic-bezier(0.4, 0, 1, 1);
@@ -141,6 +159,176 @@
     --dur-sweep: 550ms;
     --dur-pulse: 1100ms; /* skeleton loop (one direction) */
     --stagger: 40ms;
+}
+
+/* ============================================================
+   Themes. :root above is Light + Lime (the default). styles/theme.ts and the
+   pre-paint script in public/index.html set data-theme="light|dark" and
+   data-accent="lime|blue|purple|orange" on <html>; these blocks only override
+   tokens, so components never carry per-theme styles.
+   Accent rule holds in every theme: --accent is a fill, --accent-ink is text,
+   icons and borders. Macro, water and state colours never follow the accent.
+   ============================================================ */
+
+/* Light accents (Lime is :root) */
+html[data-accent="blue"] {
+    --accent: #2563EB;
+    --accent-cta: #1D4ED8;
+    --accent-press: #1E40AF;
+    --accent-disabled: #DDE3EE;
+    --accent-soft: rgba(37, 99, 235, 0.12);
+    --on-accent: #FFFFFF;
+    --on-accent-soft: rgba(255, 255, 255, 0.22);
+    --accent-ink: #1D4ED8;
+    --shadow-accent: 0 6px 16px rgba(37, 99, 235, 0.30);
+    --accent-ring: #2563EB;
+    --accent-line: #1D4ED8;
+}
+
+html[data-accent="purple"] {
+    --accent: #7C3AED;
+    --accent-cta: #6D28D9;
+    --accent-press: #5B21B6;
+    --accent-disabled: #E5DFF0;
+    --accent-soft: rgba(124, 58, 237, 0.12);
+    --on-accent: #FFFFFF;
+    --on-accent-soft: rgba(255, 255, 255, 0.22);
+    --accent-ink: #6D28D9;
+    --shadow-accent: 0 6px 16px rgba(124, 58, 237, 0.30);
+    --accent-ring: #7C3AED;
+    --accent-line: #6D28D9;
+}
+
+html[data-accent="orange"] {
+    --accent: #FB923C;
+    --accent-cta: #F97316;
+    --accent-press: #EA580C;
+    --accent-disabled: #F0E3D8;
+    --accent-soft: rgba(249, 115, 22, 0.14);
+    --on-accent: #2A1003;
+    --on-accent-soft: rgba(42, 16, 3, 0.12);
+    --accent-ink: #9A3412;
+    --shadow-accent: 0 6px 16px rgba(234, 88, 12, 0.28);
+    --accent-ring: #EA580C;
+    --accent-line: #C2410C;
+}
+
+/* Dark: neutral surfaces, cards lighter than the canvas, floats lighter still.
+   Includes the dark Lime accent; the other dark accents follow. */
+html[data-theme="dark"] {
+    color-scheme: dark;
+
+    --bg: #0E0F12;
+    --surface: #1A1B1F;
+    --card-bg: #1A1B1F;
+    --surface-2: #25272C;
+    --surface-3: #30323A;
+    --border: rgba(255, 255, 255, 0.08);
+    --border-strong: rgba(255, 255, 255, 0.16);
+
+    --text: #F2F3F5;
+    --muted: #A1A5AE;
+    --text-dim: #6E737C;
+
+    --accent: #A3E635;
+    --accent-cta: #BEF264;
+    --accent-press: #84CC16;
+    --accent-disabled: #2E3424;
+    --accent-soft: rgba(163, 230, 53, 0.14);
+    --on-accent: #1A2E05;
+    --on-accent-soft: rgba(26, 46, 5, 0.14);
+    --accent-ink: #A3E635;
+    --shadow-accent: 0 6px 16px rgba(163, 230, 53, 0.22);
+    --accent-ring: #A3E635;
+    --accent-line: #A3E635;
+
+    /* Same meaning as light, brighter so they read on dark surfaces */
+    --macro-protein: #FB7185;
+    --macro-carbs: #FBBF24;
+    --macro-fat: #2DD4BF;
+    --macro-fiber: #C084FC;
+    --macro-protein-soft: rgba(251, 113, 133, 0.16);
+    --macro-carbs-soft: rgba(251, 191, 36, 0.16);
+    --macro-fat-soft: rgba(45, 212, 191, 0.16);
+    --macro-protein-ink: #FB7185;
+    --macro-carbs-ink: #FBBF24;
+    --macro-fat-ink: #2DD4BF;
+
+    --success: #4ADE80;
+    --error: #F87171;
+    --warning: #FBBF24;
+    --water: #38BDF8;
+    --ring-track: rgba(255, 255, 255, 0.08);
+
+    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.30), 0 8px 24px rgba(0, 0, 0, 0.30);
+    --shadow-raised: 0 2px 6px rgba(0, 0, 0, 0.35), 0 16px 40px rgba(0, 0, 0, 0.50);
+    --shadow-nav: 0 -1px 0 rgba(255, 255, 255, 0.06);
+    --shadow-sheet: 0 -8px 32px rgba(0, 0, 0, 0.50);
+
+    --scrim: rgba(0, 0, 0, 0.60);
+    --danger-soft: rgba(248, 113, 113, 0.12);
+
+    --glass-bg: #1A1B1F;
+    --glass-inset-bg: #141518;
+    --glass-bg-solid: rgba(26, 27, 31, 0.96);
+    --glass-float-bg: #222328;
+    --glass-nav-bg: rgba(26, 27, 31, 0.72);
+    --glass-border: rgba(255, 255, 255, 0.06);
+
+    --chart-grid: rgba(255, 255, 255, 0.08);
+    --chart-cursor: rgba(255, 255, 255, 0.05);
+    --chart-bar-track: rgba(255, 255, 255, 0.05);
+    --chart-bar-deficit: #22C55E;
+    --chart-bar-surplus: #F59E0B;
+    --tooltip-shadow: 0 8px 24px rgba(0, 0, 0, 0.50);
+
+    --swatch-lime: #A3E635;
+    --swatch-blue: #60A5FA;
+    --swatch-purple: #A78BFA;
+    --swatch-orange: #FB923C;
+}
+
+/* Dark accents: light fills with dark text on them, pale ink for text */
+html[data-theme="dark"][data-accent="blue"] {
+    --accent: #60A5FA;
+    --accent-cta: #93C5FD;
+    --accent-press: #3B82F6;
+    --accent-disabled: #252C38;
+    --accent-soft: rgba(96, 165, 250, 0.16);
+    --on-accent: #0B1A33;
+    --on-accent-soft: rgba(11, 26, 51, 0.14);
+    --accent-ink: #93C5FD;
+    --shadow-accent: 0 6px 16px rgba(96, 165, 250, 0.22);
+    --accent-ring: #60A5FA;
+    --accent-line: #60A5FA;
+}
+
+html[data-theme="dark"][data-accent="purple"] {
+    --accent: #A78BFA;
+    --accent-cta: #C4B5FD;
+    --accent-press: #8B5CF6;
+    --accent-disabled: #2C2838;
+    --accent-soft: rgba(167, 139, 250, 0.16);
+    --on-accent: #140630;
+    --on-accent-soft: rgba(20, 6, 48, 0.14);
+    --accent-ink: #C4B5FD;
+    --shadow-accent: 0 6px 16px rgba(167, 139, 250, 0.22);
+    --accent-ring: #A78BFA;
+    --accent-line: #A78BFA;
+}
+
+html[data-theme="dark"][data-accent="orange"] {
+    --accent: #FB923C;
+    --accent-cta: #FDBA74;
+    --accent-press: #F97316;
+    --accent-disabled: #382C24;
+    --accent-soft: rgba(251, 146, 60, 0.16);
+    --on-accent: #2A1003;
+    --on-accent-soft: rgba(42, 16, 3, 0.14);
+    --accent-ink: #FDBA74;
+    --shadow-accent: 0 6px 16px rgba(251, 146, 60, 0.22);
+    --accent-ring: #FB923C;
+    --accent-line: #FB923C;
 }
 
 * {

@@ -22,15 +22,16 @@ the `+` button, pick a day in the week strip) → Track daily goals + weekly def
 
 **Navigation:** a fixed bottom nav with five slots — **Home · History · `+` (logging sheet) ·
 Lifts (strength list) · Settings**. Weight is *not* in the nav: it lives behind a **Track Weight**
-row in Settings (§6).
+row in Settings (§6). The theme picker (**Customize**, `/settings/customize`) is a Settings row too.
 
 ---
 
 ## 2. Tech stack
 
 - **Frontend:** Create React App + TypeScript, React 19, react-router v7, **Redux Toolkit (auth only)**,
-  **recharts** (charts/rings), axios. Light theme v4 (light grey canvas, white cards, Inter, lime
-  fill accent) via CSS custom properties (`design-system/nutritrack/MASTER.md`).
+  **recharts** (charts/rings), axios. Design system v4 via CSS custom properties
+  (`design-system/nutritrack/MASTER.md`): Light / Dark / System mode × Lime (default) / Blue / Purple /
+  Orange accent, chosen per device on the Customize page (§6).
 - **Backend:** Node + Express 5 + TypeScript (OOP, class-based), **Mongoose** (MongoDB), JWT auth,
   bcrypt, helmet, express-rate-limit, Joi validation.
 - **External:** **Anthropic API** (Claude) for food parsing + goal calculation.
@@ -63,7 +64,7 @@ food-track-project/
 │       ├── models/       TS interfaces mirroring backend responses
 │       ├── store/        Redux Toolkit (auth slice, typed hooks, store, auth-bridge)
 │       ├── context/      refresh-context.tsx (selectedDate + refresh signal — NOT Redux)
-│       ├── styles/       colors.ts (JS mirror of CSS tokens for recharts/SVG, incl. chart motion)
+│       ├── styles/       colors.ts (var(--token) names for recharts/SVG + chart motion), theme.ts (mode/accent)
 │       └── utils/        date.ts (tz-safe dates, mirrors backend date-tz.ts)
 ├── design-system/    nutritrack/MASTER.md — tokens, surface tiers, shared UI blocks (source of truth)
 └── tools/ui-check/   Dev-only screenshot tooling (mock API + headless Chrome); not part of any build
@@ -184,6 +185,16 @@ upserts the summary (deletes it if zero logs). Every food **log/edit/delete** an
   (un-logged and exercise-only days are excluded, not treated as zero-intake). `projectedKg = weeklyDeficit/7700`.
   Week bounds via `getWeekRange` (`utils/date-tz.ts`). Maintenance source: persisted `user.maintenanceCalories`,
   else recomputed from profile via `energy.ts`.
+- **Theme (mode + accent)** — per device, never on the server and never in Redux. `styles/theme.ts`
+  reads/validates the `ft_theme` localStorage key (`{ mode, accent }`; anything invalid falls back to
+  Light + Lime), sets `data-theme="light|dark"` (System resolved via `prefers-color-scheme`, followed live)
+  and `data-accent` on `<html>`, and keeps the `theme-color` meta in step with `--bg`. A small inline script
+  in `public/index.html` does the same before first paint (no light flash for dark users) — keep the two
+  in sync. `index.css` only overrides tokens per `data-theme`/`data-accent`; components use `var(--token)`
+  and have no per-theme styles. `colors.ts` holds `var(--token)` strings, which SVG presentation
+  attributes and recharts resolve, so rings and charts follow the theme. The Customize page
+  (`components/customize/`) applies each tap instantly through `setThemePrefs` / `useThemePrefs`; logout
+  leaves `ft_theme` alone.
 - **BMR / TDEE on Home** — the compact weekly card's info sheet (`components/energy-details/`) shows
   BMR from `GET /api/auth/me` (the stored `user.bmr`) and TDEE as the deficit response's `maintenance`.
   Both come from `energy.ts` on the backend; the frontend only displays them.
@@ -222,7 +233,11 @@ upserts the summary (deletes it if zero logs). Every food **log/edit/delete** an
 9. **Secrets only in env vars** (never committed). Login errors are generic ("invalid email or password") to
    avoid user enumeration.
 10. **Express route order:** specific routes before parameterized ones (e.g. `/deficit` must precede any `/:id`).
-11. **After backend changes, rebuild** — `npm start` runs compiled `dist/`; use `npm run dev` (ts-node) locally
+11. **Theme lives in tokens only.** Never add a per-component dark/accent style or a literal colour: add or
+   override a token in `index.css`. Macro, water, success/warning/error colours keep their meaning in every
+   theme and never follow the accent. The accent rule holds in every theme: `--accent` is a fill,
+   `--accent-ink` is text/icons/borders.
+12. **After backend changes, rebuild** — `npm start` runs compiled `dist/`; use `npm run dev` (ts-node) locally
    or `npm run build` before `npm start`.
 
 ---
@@ -268,14 +283,17 @@ upserts the summary (deletes it if zero logs). Every food **log/edit/delete** an
 2. **Service fn** — add to the relevant `services/*.service.ts` (uses `http` from `http-client.ts`).
 3. **Component** — `components/x/X.tsx` + `X.css`; `function X(): JSX.Element` (import `type JSX` — React 19).
    Read `selectedDate`/`refreshKey` from `useRefresh()`; fetch on demand with loading/error states; use
-   design tokens (no hardcoded colors); recharts colors come from `styles/colors.ts`. Reuse the shared
+   design tokens (no hardcoded colors, and nothing per theme — §7.11); recharts/SVG colors come from
+   `styles/colors.ts` (`var(--token)` strings). Reuse the shared
    UI blocks rather than restyling your own: `.btn` + variant, `.field`/`.input`/`.form-error`,
    `.card-list`/`.chip` (index.css), `<Sheet>` for any bottom sheet, `<ActionMenu>` for a card's
    actions, `<Skeleton>`/`<SkeletonGroup>` for loading (see `design-system/nutritrack/MASTER.md` §4).
    Accent rule: `--accent` is a fill; accent text/icons/borders use `--accent-ink`.
 4. **Check it visually** — `tools/ui-check/` runs the frontend against a mock API (sample data, no
    backend, no login) and screenshots routes/states at phone widths in headless Chrome; `audit.mjs`
-   there checks text contrast against the rendered background and counts blurred layers. Dev-only:
+   there checks text contrast against the rendered background and counts blurred layers. Run either in
+   any theme with the `THEME` / `ACCENT` env vars (or per job `theme` / `accent`); check colour changes
+   in all eight combinations. Dev-only:
    nothing in the app imports it. Usage and job format in `tools/ui-check/README.md`.
 
 **Gotchas:** use the shared date helpers (never `new Date("YYYY-MM-DD")`); keep deficit math server-side;
@@ -300,4 +318,4 @@ respect Express route order; call the recompute helper on any change to a day's 
 
 ---
 
-_Last updated: 2026-08. Keep this file's structure current when architecture changes; let details live in code._
+_Last updated: 2026-12. Keep this file's structure current when architecture changes; let details live in code._

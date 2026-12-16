@@ -21,6 +21,15 @@ const sessionJs = (kind) =>
         ? "localStorage.clear(); true"
         : `localStorage.setItem("ft_token","mock-token"); localStorage.setItem("ft_user", ${JSON.stringify(JSON.stringify({ ...user, onboardingCompleted: kind !== "new" }))}); true`;
 
+// Theme (styles/theme.ts): job.theme / job.accent, else THEME / ACCENT env vars
+// (to run a whole job file in one combination), else the app default Light + Lime.
+const themeJs = (job) => {
+    const mode = job.theme ?? process.env.THEME;
+    const accent = job.accent ?? process.env.ACCENT;
+    if (!mode && !accent) return `localStorage.removeItem("ft_theme"); true`;
+    return `localStorage.setItem("ft_theme", ${JSON.stringify(JSON.stringify({ mode: mode ?? "light", accent: accent ?? "lime" }))}); true`;
+};
+
 // Helpers available to job.actions (React-controlled inputs need the native setter + an input event).
 const HELPERS = `const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const set = (sel, v) => { const el = document.querySelector(sel); const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype; Object.getOwnPropertyDescriptor(proto, "value").set.call(el, v); el.dispatchEvent(new Event("input", { bubbles: true })); };
@@ -41,6 +50,7 @@ export async function runJob({ send, evaluate }, job, { dpr = 2 } = {}) {
     await fetch(`${MOCK}/__slow?ms=${job.slow ?? 0}`);
     await fetch(`${MOCK}/__broken?on=${job.broken ? 1 : 0}`); // ErrorBoundary screen
     await evaluate(sessionJs(job.session));
+    await evaluate(themeJs(job));
     await send("Page.navigate", { url: APP + job.path });
     await sleep(job.wait ?? 3500); // data + entrance animations settle
     if (job.click) { await evaluate(`document.querySelector(${JSON.stringify(job.click)})?.click(); true`); await sleep(800); }

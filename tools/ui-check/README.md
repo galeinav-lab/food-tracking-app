@@ -45,6 +45,10 @@ or `CDP_PORT` via environment variables when the defaults don't fit.
   "click": ".history-row", "scroll": "text-under-nav", "css": ".x { … }" }
 ```
 
+- `theme` / `accent`: the app theme for this job (`light|dark|system`, `lime|blue|purple|orange`);
+  without them the `THEME` / `ACCENT` env vars apply to every job (e.g.
+  `$env:THEME="dark"; $env:ACCENT="blue"; node tools/ui-check/audit.mjs tools/ui-check/jobs/audit.json`),
+  else the app default Light + Lime.
 - `session`: `"none"` logged out · `"new"` logged in, not onboarded · omitted = onboarded user.
 - `actions`: async JS run in the page with helpers `set(selector, value)` (fires React's input
   event), `click(selector, index?)`, `sleep(ms)`, `slow(ms)` (toggle the mock's delay mid-job).

@@ -86,6 +86,10 @@ function Settings(): JSX.Element {
                     Track Weight
                     {CHEVRON}
                 </Link>
+                <Link to="/settings/customize" className="settings-row">
+                    Customize
+                    {CHEVRON}
+                </Link>
             </nav>
 
             <button

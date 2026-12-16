@@ -172,7 +172,7 @@ function Weight(): JSX.Element {
                                         stroke={ACTUAL_COLOR}
                                         strokeWidth={2}
                                         connectNulls
-                                        dot={{ r: 3 }}
+                                        dot={{ r: 3, fill: colors.surface }}
                                     />
                                     <Line
                                         {...chartTheme.animation}

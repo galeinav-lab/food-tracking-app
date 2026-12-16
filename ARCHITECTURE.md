@@ -11,7 +11,7 @@
 A mobile-first nutrition tracker. A user onboards (body stats + weight goal), the app uses AI
 to set daily nutrition **goals**, then they **log meals** (parsed by AI), **exercise**, **water**,
 and **weight**. The dashboard shows the day's calories/macros vs goals, a **weekly calorie-deficit**
-ring, and history.
+ring, a **calorie-goal streak**, and history.
 
 Alongside the nutrition side sits a **strength-training list**: the user's lifts, one tab per muscle
 group, edited in place as they get stronger. It is a *living list*, not a log, and it is deliberately
@@ -52,7 +52,7 @@ food-track-project/
 │       ├── middleware/    auth (token), validation (Joi), errors, rate-limit, admin, logger
 │       ├── validation/   Joi schemas per domain
 │       ├── types/        Backend-only TS interfaces (inputs, results)
-│       ├── utils/        energy.ts (BMR/deficit math), date-tz.ts (tz-safe dates), app-config.ts
+│       ├── utils/        energy.ts (BMR/deficit math), streak.ts (streak rules), date-tz.ts (tz-safe dates), app-config.ts
 │       ├── views/        error-report-view.ts (HTML admin inbox as a string)
 │       ├── config/       db.ts (Mongo connect)
 │       ├── app.ts        Express app: middleware order + route mounts + error handlers
@@ -130,7 +130,8 @@ any of name/sets/reps/weightKg/muscleGroup, `DELETE /:id` removes. Ownership use
 **Key design choice — DailySummary + recompute:** `foodService.recomputeDailySummary(userId, dateString, tz)`
 is the **single source of truth**. It re-sums a day's `FoodLog`s + `ExerciseEntry`s from scratch and
 upserts the summary (deletes it if zero logs). Every food **log/edit/delete** and every exercise
-**add/remove** calls it, so summaries can never drift. Read paths trust the summary.
+**add/remove** calls it, so summaries can never drift. Read paths trust the summary — the weekly
+deficit and the streak are both calculated from it on each request.
 
 ---
 
@@ -195,6 +196,24 @@ upserts the summary (deletes it if zero logs). Every food **log/edit/delete** an
   attributes and recharts resolve, so rings and charts follow the theme. The Customize page
   (`components/customize/`) applies each tap instantly through `setThemePrefs` / `useThemePrefs`; logout
   leaves `ft_theme` alone.
+- **Streak** — pure rules in `utils/streak.ts` (`computeStreak`, `STREAK_TOLERANCE_PERCENT = 10`);
+  data gathering in `foodService.getStreak(userId)`, exposed at **`GET /api/food/streak`** →
+  `{ current, best, todayStatus: "not_logged" | "in_progress" | "reached" | "over" }`. A day **counts**
+  when its `DailySummary` has `logCount > 0` and its calories are within ±10% (inclusive) of that day's
+  target: `goalSnapshot.calories`, else the current `Goal`. Exercise never moves the target. **Today never
+  breaks it**: if today counts it's included, otherwise `current` runs up to yesterday and today is pending;
+  any past day that wasn't logged or missed the range ends it. `best` is the longest run ever (≥ `current`).
+  "Today" comes from the user's timezone via `date-tz.ts`; days are compared as `YYYY-MM-DD` strings, so
+  DST and month ends need nothing special. **Nothing is stored** (no counter on User): editing, adding or
+  deleting a meal on a past day rebuilds that day's summary, so the next request is already right.
+- **Streak card on Home** — `components/streak-card/` sits under the greeting and always shows the
+  real current streak, whatever day the date strip has selected: it refetches on `refreshKey` only, never
+  on `selectedDate`. Every motivational line lives in `streak-card/streak-lines.ts` (no AI calls); the line
+  is picked from the response situation (no streak / not logged / in progress / reached / over / milestones
+  3·7·14·30·50·100) and **today's date**, so it stays the same all day. Copy rules: short and warm, never
+  guilt, never praise eating less, never suggest skipping food or exercising to make up for a day. When
+  today is first seen as `reached`, the card raises one success toast via `toastBus`, at most once per day
+  per device — remembered in localStorage under `ft_streak_toast` (`{ userId, date }`; logout leaves it).
 - **BMR / TDEE on Home** — the compact weekly card's info sheet (`components/energy-details/`) shows
   BMR from `GET /api/auth/me` (the stored `user.bmr`) and TDEE as the deficit response's `maintenance`.
   Both come from `energy.ts` on the backend; the frontend only displays them.
@@ -205,6 +224,8 @@ upserts the summary (deletes it if zero logs). Every food **log/edit/delete** an
 
 1. **Deficit = one source of truth.** The backend `/api/food/deficit` endpoint is authoritative.
    The frontend (`WeeklyRing`, `WeeklyCalories`) does **no deficit math** — it only renders the response.
+   The same holds for the **streak**: `/api/food/streak` (rules in `utils/streak.ts`) is authoritative,
+   it is never stored or cached on the server, and `StreakCard` does no streak math.
 2. **The strength feature is ISOLATED from the energy system.** `StrengthExercise` has **no date
    field**, and `strength-service.ts` touches **only** the `strength_exercises` collection. It must
    never read or write `ExerciseEntry`, `DailySummary`, `recomputeDailySummary`, the `/deficit`
@@ -296,7 +317,7 @@ upserts the summary (deletes it if zero logs). Every food **log/edit/delete** an
    in all eight combinations. Dev-only:
    nothing in the app imports it. Usage and job format in `tools/ui-check/README.md`.
 
-**Gotchas:** use the shared date helpers (never `new Date("YYYY-MM-DD")`); keep deficit math server-side;
+**Gotchas:** use the shared date helpers (never `new Date("YYYY-MM-DD")`); keep deficit and streak math server-side;
 respect Express route order; call the recompute helper on any change to a day's food/exercise.
 
 ---
@@ -305,7 +326,7 @@ respect Express route order; call the recompute helper on any change to a day's 
 
 - **No automated tests.** Only CRA's default `App.test.tsx` (still the template's "learn react" check,
   so it fails against this app); no backend tests. Pure functions in
-  `energy.ts`/`date-tz.ts` are the easiest first targets.
+  `energy.ts`/`date-tz.ts`/`streak.ts` are the easiest first targets.
 - **Crash-reporting is a testing-phase feature** behind `REACT_APP_TESTING` + `ADMIN_REPORT_KEY`; turn off
   for real production.
 - **`User.goals` is vestigial** — the `Goal` collection is authoritative; the embedded field could be removed.

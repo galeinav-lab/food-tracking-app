@@ -94,6 +94,17 @@ class FoodController extends BaseController {
         }
     };
 
+    // GET /api/food/streak — current + best calorie-goal streak and today's status.
+    public getStreak = async (req: AuthedRequest, res: Response, next: NextFunction): Promise<void> => {
+        try {
+            const userId = this.requireUserId(req);
+            const result = await foodService.getStreak(userId);
+            this.sendSuccess(res, result);
+        } catch (err) {
+            next(err);
+        }
+    };
+
     public getSummaries = async (req: AuthedRequest, res: Response, next: NextFunction): Promise<void> => {
         try {
             const userId = this.requireUserId(req);

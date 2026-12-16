@@ -1,12 +1,15 @@
-# NutriTrack Design System — v4 "Light" (MASTER)
+# NutriTrack Design System — v4 (MASTER)
 
-> Source of truth for all UI styling. **v4 is the light theme** and replaces the dark theme
-> entirely (no dark mode). Earlier versions are archived: `MASTER-v3-dark-lime.md` (v3.2 dark lime,
-> where the shared building blocks, motion rules and contrast floor below were introduced),
-> `MASTER-v2-light-olive.md`, `MASTER-v1-dark-navy.md`.
+> Source of truth for all UI styling. **v4 has two modes and four accents**: Light (default) and a
+> neutral Dark, each with Lime (default), Blue, Purple or Orange. The user picks them per device on the
+> Customize page (§1b); any mode works with any accent. §1 is **Light + Lime**, the `:root` default.
+> Earlier versions are archived and are references only: `MASTER-v3-dark-lime.md` (v3.2 dark lime,
+> where the shared building blocks, motion rules and contrast floor below were introduced; its green
+> dark theme is *not* today's dark mode), `MASTER-v2-light-olive.md`, `MASTER-v1-dark-navy.md`.
 > **Style:** clean and minimal on a light grey canvas, white cards with soft shadows, near-black type
 > and big bold numbers, generous roundness, lime as the fill accent with dark text on it.
-> Tokens live in `frontend/src/index.css`; `frontend/src/styles/colors.ts` mirrors the ones charts need.
+> Tokens live in `frontend/src/index.css`; `frontend/src/styles/colors.ts` names (as `var(--token)`)
+> the ones charts need.
 
 ---
 
@@ -65,13 +68,68 @@ Chips layer their tint over an opaque `--surface`, so their contrast never depen
 | `--scrim` | `rgba(17, 18, 20, 0.32)` | Behind sheets and the + menu |
 
 ### Charts (`styles/colors.ts`)
-recharts and SVG need literal colours, so `colors.ts` mirrors the tokens:
-- Ring arcs (hero, weekly ring): `accent` `#84CC16` — one step deeper than the fill so the stroke
-  holds up on white. Macro rings: the macro hues.
-- Weight trend line: `accentLine` `#4D7C0F` (data line ≥ 3:1 on white); target dashed `muted`.
-- Weekly bars: `barDeficit` `#16A34A` / `barSurplus` `#D97706` (graphics ≥ 3:1).
-- Axis text `muted`, grid/track `rgba(17,18,20,0.07)`, hover cursor and empty-day column
-  `rgba(17,18,20,0.04)`, tooltip white with `0 8px 24px rgba(17,18,20,0.12)`.
+`colors.ts` holds `var(--token)` strings: SVG presentation attributes (`fill`, `stroke`) and inline
+styles resolve `var()`, and recharts passes colour strings through untouched, so rings and charts
+follow the theme with no JS. Values (Light + Lime):
+- Ring arcs (hero, weekly ring): `--accent-ring` `#84CC16` — one step deeper than the fill so the
+  stroke holds up on white. Macro rings: the macro hues.
+- Weight trend line: `--accent-line` `#4D7C0F` (data line ≥ 3:1 on white); target dashed `muted`;
+  dots filled `--surface`.
+- Weekly bars: `--chart-bar-deficit` `#16A34A` / `--chart-bar-surplus` `#D97706` (graphics ≥ 3:1).
+- Axis text `muted`, `--chart-grid` / `--ring-track` `rgba(17,18,20,0.07)`, `--chart-cursor` and
+  `--chart-bar-track` `rgba(17,18,20,0.04)`, tooltip `--glass-float-bg` with `--tooltip-shadow`.
+
+---
+
+## 1b. Themes — mode × accent
+
+`styles/theme.ts` sets `data-theme="light|dark"` and `data-accent="lime|blue|purple|orange"` on
+`<html>` (System resolves to light/dark from `prefers-color-scheme`, live); a pre-paint script in
+`public/index.html` does the same before the CSS loads. `index.css` overrides **tokens only**, in
+`html[data-accent]`, `html[data-theme="dark"]` and `html[data-theme="dark"][data-accent]` blocks.
+Components never carry per-theme styles.
+
+**Accent family** — every accent defines all of: `--accent` (fill), `--accent-cta` (hover),
+`--accent-press`, `--accent-disabled`, `--accent-soft` (tint behind ink), `--on-accent` (text on the
+fill), `--on-accent-soft` (badge on the fill), `--accent-ink` (text, icons, borders),
+`--shadow-accent`, `--accent-ring`, `--accent-line`, plus a `--swatch-*` for the Customize page.
+
+| Token | L Lime | L Blue | L Purple | L Orange | D Lime | D Blue | D Purple | D Orange |
+|---|---|---|---|---|---|---|---|---|
+| `--accent` | `#A3E635` | `#2563EB` | `#7C3AED` | `#FB923C` | `#A3E635` | `#60A5FA` | `#A78BFA` | `#FB923C` |
+| `--accent-cta` | `#84CC16` | `#1D4ED8` | `#6D28D9` | `#F97316` | `#BEF264` | `#93C5FD` | `#C4B5FD` | `#FDBA74` |
+| `--accent-press` | `#65A30D` | `#1E40AF` | `#5B21B6` | `#EA580C` | `#84CC16` | `#3B82F6` | `#8B5CF6` | `#F97316` |
+| `--accent-disabled` | `#E3E8D6` | `#DDE3EE` | `#E5DFF0` | `#F0E3D8` | `#2E3424` | `#252C38` | `#2C2838` | `#382C24` |
+| `--on-accent` | `#1A2E05` | `#FFFFFF` | `#FFFFFF` | `#2A1003` | `#1A2E05` | `#0B1A33` | `#140630` | `#2A1003` |
+| `--on-accent-soft` | ink 12% | black 20% | black 20% | ink 12% | ink 14% | ink 14% | ink 14% | ink 14% |
+| `--accent-ink` | `#3F6212` | `#1D4ED8` | `#6D28D9` | `#9A3412` | `#A3E635` | `#93C5FD` | `#C4B5FD` | `#FDBA74` |
+| `--accent-ring` | `#84CC16` | `#2563EB` | `#7C3AED` | `#EA580C` | = accent | = accent | = accent | = accent |
+| `--accent-line` | `#4D7C0F` | `#1D4ED8` | `#6D28D9` | `#C2410C` | = accent | = accent | = accent | = accent |
+
+Blue and Purple fills are deep in light mode, so text on them is white; `--on-accent-soft` then
+*darkens* the fill (black 20%) so a white badge stays ≥ 4.5:1. Every other fill takes dark text.
+
+**Dark mode** — neutral surfaces (no green cast), cards lighter than the canvas, floats lighter still:
+
+| Token | Dark | Token | Dark |
+|---|---|---|---|
+| `--bg` | `#0E0F12` | `--text` | `#F2F3F5` |
+| `--surface` / `--card-bg` / `--glass-bg` | `#1A1B1F` | `--muted` | `#A1A5AE` |
+| `--surface-2` | `#25272C` | `--text-dim` | `#6E737C` |
+| `--surface-3` | `#30323A` | `--border` / `--border-strong` | white 8% / 16% |
+| `--glass-inset-bg` | `#141518` | `--glass-border` | white 6% |
+| `--glass-float-bg` | `#222328` | `--ring-track`, `--chart-grid` | white 8% |
+| `--glass-nav-bg` / `--glass-bg-solid` | `#1A1B1F` 72% / 96% | `--chart-cursor`, `--chart-bar-track` | white 5% |
+| `--scrim` | black 60% | `--danger-soft` | red 12% |
+
+- Shadows are black and kept low: floats lift by their lighter fill. `--shadow-raised` stays soft
+  (`0 2px 6px` 20% + `0 12px 28px` 24%), so a toast's shadow doesn't dim the accent fill below it.
+- Fixed-meaning colours, brightened for dark (never follow the accent): success `#4ADE80`,
+  warning `#FBBF24`, error `#F87171`, water `#38BDF8`; macro hues protein `#FB7185`, carbs `#FBBF24`,
+  fat `#2DD4BF`, fiber `#C084FC` (ink = hue, tints 16%); bars deficit `#22C55E` / surplus `#F59E0B`.
+- `color-scheme: dark`; `theme-color` follows `--bg`. `manifest.json` (static) stays light.
+- Known near-hues: Blue sits near water, Purple near fiber, Orange near carbs/surplus. The fixed
+  colours keep their meaning; the accent picks a distinct shade.
 
 ---
 
@@ -92,7 +150,8 @@ recharts and SVG need literal colours, so `colors.ts` mirrors the tokens:
   `--shadow-nav` a 1px hairline.
 - **Spacing:** `--space-*` 4/8/12/16/24/32 for padding/margin/gap. Allowed literals: optical
   micro-spacing ≤ 5px inside chips/steppers/badges, negative optical offsets, fluid `clamp()` gutters.
-- `color-scheme: light`; browser chrome (`theme-color`, manifest colours) = `--bg`.
+- `color-scheme` follows the mode; browser chrome (`theme-color`) = `--bg` of the active mode
+  (manifest colours are static and light).
 
 ---
 
@@ -155,16 +214,24 @@ Context rules:
 
 ## 6. Contrast & verification
 
-- Text ≥ 4.5:1 everywhere (3:1 for large text); data graphics ≥ 3:1.
-- Lime is never text: text/icons on lime use `--on-accent`; accent text uses `--accent-ink`.
+- Text ≥ 4.5:1 everywhere (3:1 for large text) **in every mode × accent**; data graphics ≥ 3:1.
+- The fill is never text: text/icons on it use `--on-accent`; accent text uses `--accent-ink`.
 - `--text-dim` is for placeholders/disabled only.
-- **Verified** with `tools/ui-check/audit.mjs` (46 screen states at 375 and 412px — every route, the
-  + menu, all logging sheets, a toast, the report panel, the crash screen): **0 texts below
-  threshold, lowest 4.52:1**; blurred layers = 1 (the nav) on every in-app screen, 0 on auth,
-  onboarding and the crash screen. Re-run it after any colour change.
+- **Verified** with `tools/ui-check/audit.mjs` (`jobs/audit.json`, 64 screen states at 375 and
+  412px — every route, the + menu, all logging sheets, a toast, the report panel, the crash screen),
+  run in all eight combinations with `THEME=light|dark ACCENT=lime|blue|purple|orange`. Lowest text
+  contrast per combination: Light Lime 4.76, Blue 4.73, Purple 4.72, Orange 4.72; Dark Lime 4.92,
+  Blue 4.68, Purple 4.81, Orange 4.92 (Dark Orange's final run covered 23 of the 64 states, toast
+  included; its earlier full run, before the toast-shadow fix, failed only that toast).
+  One known false positive: on Home scrolled 700px the bottom 1–2px of a meal subtotal's text box
+  touches the raised + button, and the audit samples the button's fill; the glyphs sit on the card.
+  Blurred layers = 1 (the nav) on every in-app screen, 0 on auth, onboarding and the crash screen.
+  Re-run it in every combination after any colour change.
 
 ## 7. Anti-patterns (do not)
-- Lime as text or icon colour (use `--accent-ink`); white text on lime.
+- The accent fill as text or icon colour (use `--accent-ink`); white text on lime/orange.
+- Per-component dark or accent styles; literal colours in `colors.ts` (use `var(--token)`).
+- Macro, water or state colours that change with the accent.
 - Grey controls directly on the grey canvas; white skeletons inside white cards.
 - Blur on anything but the nav; heavy dark shadows; gradients or glows behind content.
 - Hex/rgb/ms literals outside `index.css` and the `colors.ts` mirror; layout-property animation.

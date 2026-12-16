@@ -1,15 +1,15 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
 /* ============================================================
-   NutriTrack design tokens — v4 "Light" (light theme v4)
-   (see design-system/nutritrack/MASTER.md; earlier versions archived there)
+   NutriTrack design tokens — v4 (see design-system/nutritrack/MASTER.md)
    Single source of truth. Components reference var(--token) only.
-   Light grey canvas, white cards with soft shadows, near-black type and key
-   numbers, lime as the FILL accent (rings, + button, primary buttons, selected
-   states) with dark text on it.
+   :root is Light + Lime, the default: light grey canvas, white cards with soft
+   shadows, near-black type and key numbers, lime as the FILL accent (rings,
+   + button, primary buttons, selected states) with dark text on it.
+   Dark mode and the other accents override these below (Themes).
    ============================================================ */
 :root {
-    /* Render native form controls (selects, scrollbars, autofill) light. */
+    /* Native form controls (selects, scrollbars, autofill) follow the mode. */
     color-scheme: light;
 
     /* Surfaces — a light grey canvas so white cards lift off it */
@@ -178,7 +178,7 @@ html[data-accent="blue"] {
     --accent-disabled: #DDE3EE;
     --accent-soft: rgba(37, 99, 235, 0.12);
     --on-accent: #FFFFFF;
-    --on-accent-soft: rgba(255, 255, 255, 0.22);
+    --on-accent-soft: rgba(0, 0, 0, 0.20); /* darkens the fill: white text stays >= 4.5:1 */
     --accent-ink: #1D4ED8;
     --shadow-accent: 0 6px 16px rgba(37, 99, 235, 0.30);
     --accent-ring: #2563EB;
@@ -192,7 +192,7 @@ html[data-accent="purple"] {
     --accent-disabled: #E5DFF0;
     --accent-soft: rgba(124, 58, 237, 0.12);
     --on-accent: #FFFFFF;
-    --on-accent-soft: rgba(255, 255, 255, 0.22);
+    --on-accent-soft: rgba(0, 0, 0, 0.20); /* darkens the fill: white text stays >= 4.5:1 */
     --accent-ink: #6D28D9;
     --shadow-accent: 0 6px 16px rgba(124, 58, 237, 0.30);
     --accent-ring: #7C3AED;
@@ -261,7 +261,8 @@ html[data-theme="dark"] {
     --ring-track: rgba(255, 255, 255, 0.08);
 
     --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.30), 0 8px 24px rgba(0, 0, 0, 0.30);
-    --shadow-raised: 0 2px 6px rgba(0, 0, 0, 0.35), 0 16px 40px rgba(0, 0, 0, 0.50);
+    /* Floats lift by their lighter fill; a heavy shadow would dim accent fills below them (toast over the date strip). */
+    --shadow-raised: 0 2px 6px rgba(0, 0, 0, 0.20), 0 12px 28px rgba(0, 0, 0, 0.24);
     --shadow-nav: 0 -1px 0 rgba(255, 255, 255, 0.06);
     --shadow-sheet: 0 -8px 32px rgba(0, 0, 0, 0.50);
 

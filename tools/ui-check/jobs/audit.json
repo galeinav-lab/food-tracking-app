@@ -49,13 +49,6 @@
   "actions": "click(\".bn-add\"); await sleep(450); click(\".bn-fan-meal\"); await sleep(1200);"
  },
  {
-  "name": "375-sheet-workout",
-  "width": 375,
-  "height": 812,
-  "path": "/",
-  "actions": "click(\".bn-add\"); await sleep(450); click(\".bn-fan-workout\"); await sleep(1200);"
- },
- {
   "name": "375-sheet-saved",
   "width": 375,
   "height": 812,
@@ -101,10 +94,10 @@
   "path": "/saved-foods"
  },
  {
-  "name": "375-strength",
+  "name": "375-workouts",
   "width": 375,
   "height": 812,
-  "path": "/strength"
+  "path": "/workouts"
  },
  {
   "name": "375-settings",
@@ -192,13 +185,6 @@
   "actions": "click(\".bn-add\"); await sleep(450); click(\".bn-fan-meal\"); await sleep(1200);"
  },
  {
-  "name": "412-sheet-workout",
-  "width": 412,
-  "height": 915,
-  "path": "/",
-  "actions": "click(\".bn-add\"); await sleep(450); click(\".bn-fan-workout\"); await sleep(1200);"
- },
- {
   "name": "412-sheet-saved",
   "width": 412,
   "height": 915,
@@ -244,10 +230,10 @@
   "path": "/saved-foods"
  },
  {
-  "name": "412-strength",
+  "name": "412-workouts",
   "width": 412,
   "height": 915,
-  "path": "/strength"
+  "path": "/workouts"
  },
  {
   "name": "412-settings",

@@ -6,20 +6,20 @@ import { sleep } from "./cdp.mjs";
 export const APP = process.env.APP_URL ?? "http://localhost:3000";
 export const MOCK = process.env.MOCK_URL ?? "http://localhost:5055";
 
-const user = {
+const user = (trackRir) => ({
     _id: "u1", firstName: "Dana", lastName: "Test", email: "mock@example.test",
     goals: { calories: 2000, protein: 150, carbs: 200, fat: 65, fiber: 30 },
-    preferences: { units: "metric", timezone: "Asia/Jerusalem" },
+    preferences: { units: "metric", timezone: "Asia/Jerusalem", workouts: { trackRir, weightStepKg: 2.5 } },
     onboardingCompleted: true, waterTargetMl: 2500, maintenanceCalories: 2300,
     goalType: "lose", targetWeightKg: 74, timeframeMonths: 6,
     createdAt: "2026-01-01T00:00:00.000Z", updatedAt: "2026-01-01T00:00:00.000Z",
-};
+});
 
 // session: "none" = logged out, "new" = logged in but not onboarded, default = onboarded.
-const sessionJs = (kind) =>
+const sessionJs = ({ session: kind, rir = true }) =>
     kind === "none"
         ? "localStorage.clear(); true"
-        : `localStorage.setItem("ft_token","mock-token"); localStorage.setItem("ft_user", ${JSON.stringify(JSON.stringify({ ...user, onboardingCompleted: kind !== "new" }))}); true`;
+        : `localStorage.setItem("ft_token","mock-token"); localStorage.setItem("ft_user", ${JSON.stringify(JSON.stringify({ ...user(rir), onboardingCompleted: kind !== "new" }))}); true`;
 
 // Theme (styles/theme.ts): job.theme / job.accent, else THEME / ACCENT env vars
 // (to run a whole job file in one combination), else the app default Light + Lime.
@@ -51,7 +51,9 @@ export async function runJob({ send, evaluate }, job, { dpr = 2 } = {}) {
     await fetch(`${MOCK}/__slow?ms=${job.slow ?? 0}`);
     await fetch(`${MOCK}/__broken?on=${job.broken ? 1 : 0}`); // ErrorBoundary screen
     await fetch(`${MOCK}/__streak?state=${job.streak ?? "pending"}`); // Home streak card state
-    await evaluate(sessionJs(job.session));
+    await fetch(`${MOCK}/__workouts?empty=${job.workouts === "empty" ? 1 : 0}&fail=${job.workouts === "error" ? 1 : 0}&rir=${job.rir === false ? 0 : 1}`);
+    await evaluate(`localStorage.removeItem("ft_workout_draft_u1"); true`);
+    await evaluate(sessionJs(job));
     await evaluate(themeJs(job));
     // The streak toast shows once a day per device: start each job with it unseen
     // unless the job says it was already shown today.

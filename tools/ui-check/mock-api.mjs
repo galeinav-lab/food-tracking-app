@@ -1,6 +1,7 @@
 // Mock of the NutriTrack API for UI screenshots only: canned sample data, no
 // database, no auth. See README.md. Never point a real build at it.
 import http from "node:http";
+import { workoutRoutes } from "./mock-workouts.mjs";
 
 const PORT = 5055;
 const ts = "2026-10-01T08:00:00.000Z";
@@ -44,9 +45,11 @@ const summaries = days.map((d, i) => ({
     logCount: 3 + (i % 3), exerciseBurned: 200, goalSnapshot: { calories: 2000 }, createdAt: ts, updatedAt: ts,
 }));
 
+const workouts = { trackRir: true, weightStepKg: 2.5 }; // GET /__workouts?rir=0 turns RIR off
+
 const routes = [
     [/^\/api\/auth\/me$/, () => ({ user: { _id: "u1", firstName: "Dana", lastName: "Test", email: "mock@example.test",
-        preferences: { units: "metric", timezone: "Asia/Jerusalem" }, onboardingCompleted: true, activityLevel: "moderate",
+        preferences: { units: "metric", timezone: "Asia/Jerusalem", workouts }, onboardingCompleted: true, activityLevel: "moderate",
         profile: { weightKg: 79.5, heightCm: 178, age: 30, sex: "male" }, goalType: "lose", targetWeightKg: 74, timeframeMonths: 6,
         bmr: 1690, maintenanceCalories: 2300, waterTargetMl: 2500, createdAt: ts, updatedAt: ts } })],
     [/^\/api\/goals$/, () => ({ _id: "g1", userId: "u1", ...n(2000, 150, 200, 65, 30), createdAt: ts, updatedAt: ts })],
@@ -64,11 +67,7 @@ const routes = [
         { _id: "e1", userId: "u1", date: "2026-10-01", type: "Running", caloriesBurned: 320, durationMin: 30, createdAt: ts, updatedAt: ts },
         { _id: "e2", userId: "u1", date: "2026-10-01", type: "Cycling", caloriesBurned: 180, durationMin: 25, createdAt: ts, updatedAt: ts },
     ]],
-    [/^\/api\/strength/, () => [
-        ["back", "Lat pulldown", 4, 10, 55], ["back", "Seated cable row", 3, 12, 50], ["back", "Pull-ups", 3, 8, 0],
-        ["back", "Barbell row (overhand, controlled tempo)", 4, 8, 62.5], ["chest", "Bench press", 4, 8, 70], ["chest", "Incline dumbbell press", 3, 10, 24],
-        ["legs", "Squat", 5, 5, 90],
-    ].map(([muscleGroup, name, sets, reps, weightKg], i) => ({ _id: "s" + i, userId: "u1", muscleGroup, name, sets, reps, weightKg, createdAt: ts, updatedAt: ts }))],
+    ...workoutRoutes,
     [/^\/api\/saved-foods/, () => [
         ["Greek yogurt 5%", "g", n(97, 9, 4, 5, 0)], ["Oat milk (barista)", "ml", n(59, 1, 7, 3, 1)],
         ["Homemade granola", "g", n(450, 10, 64, 17, 7)], ["Chicken breast, grilled", "g", n(165, 31, 0, 4, 0)],
@@ -91,6 +90,8 @@ let streakState = "pending";
 let streakHits = 0; // GET /__streak returns how many times the card fetched (refetch checks)
 
 let delayMs = 0; // GET /__slow?ms=N to hold responses (skeleton screenshots)
+let noWorkouts = false; // GET /__workouts?empty=1: no routine, no logged workouts
+let workoutsFail = false; // GET /__workouts?fail=1: every /api/workouts call answers 500
 let broken = false; // GET /__broken?on=1: meals arrive without totals, so a render crashes (ErrorBoundary screen)
 http.createServer((req, res) => {
     const url = new URL(req.url, `http://localhost:${PORT}`);
@@ -112,7 +113,17 @@ http.createServer((req, res) => {
         return setTimeout(() => res.end(JSON.stringify({ success: true, data })), delayMs);
     }
     if (url.pathname === "/__broken") { broken = url.searchParams.get("on") === "1"; return res.end("ok"); }
+    if (url.pathname === "/__workouts") {
+        noWorkouts = url.searchParams.get("empty") === "1";
+        workoutsFail = url.searchParams.get("fail") === "1";
+        workouts.trackRir = url.searchParams.get("rir") !== "0";
+        return res.end("ok");
+    }
     res.setHeader("Content-Type", "application/json");
+    if (workoutsFail && url.pathname.startsWith("/api/workouts")) {
+        res.statusCode = 500;
+        return res.end(JSON.stringify({ success: false, error: "Mock failure", status: 500 }));
+    }
     // Login always fails here — used only to screenshot the form's error state.
     if (url.pathname === "/api/auth/login") {
         return setTimeout(() => { res.statusCode = 401; res.end(JSON.stringify({ success: false, error: "Invalid email or password", status: 401 })); }, delayMs);
@@ -127,7 +138,7 @@ http.createServer((req, res) => {
         return setTimeout(() => res.end(JSON.stringify({ success: true, data })), delayMs);
     }
     const hit = routes.find(([re]) => re.test(url.pathname));
-    let data = hit ? hit[1](url) : [];
+    let data = hit ? hit[1](url, noWorkouts) : [];
     if (broken && /^\/api\/food\/day\//.test(url.pathname)) data = { ...data, logs: data.logs.map(({ totals, ...l }) => l) };
     setTimeout(() => res.end(JSON.stringify({ success: true, data })), delayMs);
 }).listen(PORT, () => console.log("mock api on " + PORT));

@@ -1,0 +1,40 @@
+.wset-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-lg);
+    padding: var(--space-md) 0;
+    color: var(--text);
+    text-decoration: none;
+}
+
+.wset-row + .wset-row {
+    border-top: 1px solid var(--border);
+}
+
+.wset-row:last-child {
+    padding-bottom: 0;
+}
+
+.wset-row:focus-visible {
+    outline: 2px solid var(--accent-ink);
+    outline-offset: 2px;
+}
+
+.wset-main {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+}
+
+.wset-name {
+    margin: 0;
+    font-size: var(--text-base);
+    font-weight: 600;
+}
+
+.wset-step {
+    flex-shrink: 0;
+    width: 104px;
+}

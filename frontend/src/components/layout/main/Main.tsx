@@ -16,6 +16,9 @@ import Workouts from "../../workouts/Workouts";
 import WorkoutLog from "../../workout-log/WorkoutLog";
 import WorkoutDetail from "../../workout-detail/WorkoutDetail";
 import ExerciseProgress from "../../exercise-progress/ExerciseProgress";
+import Routine from "../../routine/Routine";
+import RoutineEdit from "../../routine-edit/RoutineEdit";
+import ExerciseLibrary from "../../exercise-library/ExerciseLibrary";
 import Customize from "../../customize/Customize";
 import OnboardingWizard from "../../onboarding/OnboardingWizard";
 import "./Main.css";
@@ -53,6 +56,8 @@ function Main(): JSX.Element {
                             <Route path="/saved-foods" element={<SavedFoods />} />
                             <Route path="/workouts" element={<Workouts />} />
                             <Route path="/workouts/log" element={<WorkoutLog />} />
+                            <Route path="/workouts/routine" element={<Routine />} />
+                            <Route path="/workouts/routine/edit" element={<RoutineEdit />} />
                             <Route path="/workouts/exercise/:id" element={<ExerciseProgress />} />
                             <Route path="/workouts/:id" element={<WorkoutDetail />} />
                             <Route path="/workouts/:id/edit" element={<WorkoutLog />} />
@@ -60,6 +65,7 @@ function Main(): JSX.Element {
                             <Route path="/strength" element={<Navigate to="/workouts" replace />} />
                             <Route path="/settings" element={<Settings />} />
                             <Route path="/settings/goals" element={<GoalsEdit />} />
+                            <Route path="/settings/exercises" element={<ExerciseLibrary />} />
                             <Route path="/settings/customize" element={<Customize />} />
                         {/* Recalculate targets: the onboarding wizard in update mode,
                             for already-onboarded users (the /onboarding guard is untouched). */}

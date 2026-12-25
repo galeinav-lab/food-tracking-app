@@ -1,0 +1,78 @@
+/* On the canvas: white like the cards. */
+.routine-tabs {
+    background: var(--surface);
+}
+
+.routine-edit-link {
+    min-height: 40px;
+    padding: 0 var(--space-lg);
+    background: var(--surface);
+}
+
+.routine-day-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-md);
+}
+
+.routine-day-head .panel-title {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.routine-day-head .hint {
+    flex-shrink: 0;
+}
+
+.routine-items {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.routine-item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-md);
+    padding: var(--space-md) 0;
+    border-top: 1px solid var(--border);
+    color: var(--text);
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.routine-items li:last-child .routine-item {
+    padding-bottom: 0;
+}
+
+.routine-item:focus-visible {
+    outline: 2px solid var(--accent-ink);
+    outline-offset: 2px;
+}
+
+.routine-item-number {
+    flex-shrink: 0;
+    width: 14px;
+    font-size: var(--text-sm);
+    font-weight: 700;
+    color: var(--muted);
+}
+
+.routine-item-main {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+}
+
+.routine-item-name {
+    font-size: var(--text-base);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.routine-item-last {
+    font-size: var(--text-xs);
+    color: var(--muted);
+}

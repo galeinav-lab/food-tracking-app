@@ -7,6 +7,7 @@ import { useRefresh } from "../../context/refresh-context";
 import { DEFAULT_WORKOUT_PREFERENCES } from "../../models/user";
 import { IStrengthExercise } from "../../models/strength";
 import { todayInTimeZone } from "../../utils/date";
+import { moveItem } from "../../utils/list";
 import { plural } from "../../utils/workout-format";
 import {
     LogEntry,
@@ -102,12 +103,7 @@ function WorkoutLog(): JSX.Element {
         change((f) => ({ ...f, entries: f.entries.filter((e) => e.exerciseId !== exerciseId) }));
 
     const moveEntry = (index: number, by: number): void =>
-        change((f) => {
-            const entries = [...f.entries];
-            const [entry] = entries.splice(index, 1);
-            entries.splice(index + by, 0, entry);
-            return { ...f, entries };
-        });
+        change((f) => ({ ...f, entries: moveItem(f.entries, index, by) }));
 
     const startOver = (): void => {
         clearDraft(userId);

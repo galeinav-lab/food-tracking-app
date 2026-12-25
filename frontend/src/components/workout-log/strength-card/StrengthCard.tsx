@@ -40,7 +40,7 @@ function StrengthCard({ entry, trackRir, menu, onChange }: StrengthCardProps): J
     };
 
     // Fills the numbers and keeps any RIR already picked.
-    const useSuggestion = (): void => {
+    const fillSuggestion = (): void => {
         if (!suggestion) return;
         onChange({
             ...entry,
@@ -80,7 +80,7 @@ function StrengthCard({ entry, trackRir, menu, onChange }: StrengthCardProps): J
                         <path d="M14 8h6v6" />
                     </svg>
                     <p className="suggestion-text">{suggestion.text}</p>
-                    <button type="button" className="btn btn-primary btn-sm" onClick={useSuggestion}>
+                    <button type="button" className="btn btn-primary btn-sm" onClick={fillSuggestion}>
                         Use
                     </button>
                 </div>

@@ -4,6 +4,7 @@ import { useAppDispatch, useAppSelector } from "../../store/hooks";
 import { logout, userUpdated } from "../../store/auth-slice";
 import { ActivityLevel, userService } from "../../services/user.service";
 import { ApiError } from "../../services/http-client";
+import WorkoutSettings from "./workout-settings/WorkoutSettings";
 import "./Settings.css";
 
 const LEVELS: { value: ActivityLevel; label: string }[] = [
@@ -70,6 +71,8 @@ function Settings(): JSX.Element {
                 {saved && !saving && <p className="settings-saved">Saved.</p>}
                 {error && <p className="settings-error">{error}</p>}
             </div>
+
+            <WorkoutSettings />
 
             {/* Sub-pages as one grouped list of rows. Weight logging lives here
                 since it left the bottom nav; the /weight page itself is unchanged. */}

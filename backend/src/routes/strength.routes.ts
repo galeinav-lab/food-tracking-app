@@ -1,4 +1,4 @@
-// Routes for the strength-training exercise LIST. Mounted at /api/strength —
+// Routes for the exercise LIBRARY (strength + cardio). Mounted at /api/strength —
 // deliberately NOT under /api/exercise (the calorie-burn log), which is untouched.
 import { Router } from "express";
 import { strengthController } from "../controllers/strength-controller";

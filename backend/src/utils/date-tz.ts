@@ -76,6 +76,19 @@ export function addDaysToDateString(yyyymmdd: string, days: number): string {
     return dt.toISOString().slice(0, 10);
 }
 
+/** Add whole months (may be negative) to a "YYYY-MM-DD" string (calendar arithmetic). */
+export function addMonthsToDateString(yyyymmdd: string, months: number): string {
+    const [y, m, d] = yyyymmdd.split("-").map(Number);
+    const dt = new Date(Date.UTC(y, m - 1, d));
+    dt.setUTCMonth(dt.getUTCMonth() + months);
+    return dt.toISOString().slice(0, 10);
+}
+
+/** True for a real calendar date written as YYYY-MM-DD ("2026-02-31" is not one). */
+export function isDateString(value: string): boolean {
+    return /^\d{4}-(0[1-9]|1[0-2])-\d{2}$/.test(value) && addDaysToDateString(value, 0) === value;
+}
+
 /**
  * The SUNDAY→SATURDAY week containing the given calendar date.
  * getWeekRange("2026-06-17") // a Wednesday → { start: "2026-06-14", end: "2026-06-20" }

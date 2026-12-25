@@ -1,6 +1,6 @@
 import { NextFunction, Request, Response } from "express";
 import { userService } from "../services/user-service";
-import { SetActivityLevelInput, SetWaterTargetInput } from "../types/user";
+import { SetActivityLevelInput, SetWaterTargetInput, SetWorkoutPreferencesInput } from "../types/user";
 import { UnauthorizedError } from "../models/client-error";
 import { BaseController } from "./base-controller";
 
@@ -32,6 +32,23 @@ class UserController extends BaseController {
         try {
             const userId = this.requireUserId(req);
             const user = await userService.setWaterTarget(userId, req.body as SetWaterTargetInput);
+            this.sendSuccess(res, { user });
+        } catch (err) {
+            next(err);
+        }
+    };
+
+    public setWorkoutPreferences = async (
+        req: AuthedRequest,
+        res: Response,
+        next: NextFunction
+    ): Promise<void> => {
+        try {
+            const userId = this.requireUserId(req);
+            const user = await userService.setWorkoutPreferences(
+                userId,
+                req.body as SetWorkoutPreferencesInput
+            );
             this.sendSuccess(res, { user });
         } catch (err) {
             next(err);

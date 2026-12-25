@@ -9,19 +9,20 @@
 ## 1. Overview
 
 A mobile-first nutrition tracker. A user onboards (body stats + weight goal), the app uses AI
-to set daily nutrition **goals**, then they **log meals** (parsed by AI), **exercise**, **water**,
+to set daily nutrition **goals**, then they **log meals** (parsed by AI), **water**,
 and **weight**. The dashboard shows the day's calories/macros vs goals, a **weekly calorie-deficit**
 ring, a **calorie-goal streak**, and history.
 
-Alongside the nutrition side sits a **strength-training list**: the user's lifts, one tab per muscle
-group, edited in place as they get stronger. It is a *living list*, not a log, and it is deliberately
-isolated from everything energy-related (§7.2).
+Alongside the nutrition side sits a **workout tracker**: the user's own routine, dated workouts (sets,
+reps, kg, optional RIR, and cardio), a weekly sum-up, records and per-exercise progress. It meets the
+energy system in exactly one place: a cardio's calories can be added to that day's burn (§7.2).
 
-**Core flow:** Register → Onboarding (AI computes goals) → Dashboard (log meal/exercise/water via
-the `+` button, pick a day in the week strip) → Track daily goals + weekly deficit → History.
+**Core flow:** Register → Onboarding (AI computes goals) → Dashboard (log meals via the
+`+` button, water on its card, pick a day in the week strip) → Track daily goals + weekly deficit → History.
 
 **Navigation:** a fixed bottom nav with five slots — **Home · History · `+` (logging sheet) ·
-Lifts (strength list) · Settings**. Weight is *not* in the nav: it lives behind a **Track Weight**
+Workouts · Settings**. The `+` button offers Meal, Saved, Scan and Photo; workouts are logged from the
+Workouts tab. Weight is *not* in the nav: it lives behind a **Track Weight**
 row in Settings (§6). The theme picker (**Customize**, `/settings/customize`) is a Settings row too.
 
 ---
@@ -52,7 +53,7 @@ food-track-project/
 │       ├── middleware/    auth (token), validation (Joi), errors, rate-limit, admin, logger
 │       ├── validation/   Joi schemas per domain
 │       ├── types/        Backend-only TS interfaces (inputs, results)
-│       ├── utils/        energy.ts (BMR/deficit math), streak.ts (streak rules), date-tz.ts (tz-safe dates), app-config.ts
+│       ├── utils/        energy.ts (BMR/deficit math), streak.ts (streak rules), workout-stats.ts (workout rules), date-tz.ts (tz-safe dates), app-config.ts
 │       ├── views/        error-report-view.ts (HTML admin inbox as a string)
 │       ├── config/       db.ts (Mongo connect)
 │       ├── app.ts        Express app: middleware order + route mounts + error handlers
@@ -65,7 +66,7 @@ food-track-project/
 │       ├── store/        Redux Toolkit (auth slice, typed hooks, store, auth-bridge)
 │       ├── context/      refresh-context.tsx (selectedDate + refresh signal — NOT Redux)
 │       ├── styles/       colors.ts (var(--token) names for recharts/SVG + chart motion), theme.ts (mode/accent)
-│       └── utils/        date.ts (tz-safe dates, mirrors backend date-tz.ts)
+│       └── utils/        date.ts (tz-safe dates, mirrors backend date-tz.ts), workout-draft.ts / routine-draft.ts (form state → save request)
 ├── design-system/    nutritrack/MASTER.md — tokens, surface tiers, shared UI blocks (source of truth)
 └── tools/ui-check/   Dev-only screenshot tooling (mock API + headless Chrome); not part of any build
 ```
@@ -97,17 +98,29 @@ validateBody (400 if invalid) → controller → service → model/Mongo → sen
 Any throw / `next(err)` → `errorMiddleware.catchAll` (logs 5xx fully; in prod hides 5xx detail).
 
 **Mounts** (`app.ts`): `/api/auth`, `/api/food`, `/api/goals`, `/api/onboarding`, `/api/weight`,
-`/api/user`, `/api/exercise`, `/api/water`, `/api/saved-foods`, `/api/strength`, `/api/error-report`,
+`/api/user`, `/api/exercise`, `/api/water`, `/api/saved-foods`, `/api/strength`, `/api/workouts`, `/api/error-report`,
 plus public `/api/health`.
 
-⚠️ **`/api/exercise` and `/api/strength` are different features** — burn log vs strength list. See §7.3
-before touching either.
+⚠️ **`/api/exercise` is not part of workouts** — it is the calorie-burn log. See §7.3 before touching either.
 
-**`/api/strength`** (strength list) mirrors the standard shape: the whole router is behind
-`tokenMiddleware`, `GET /` returns the user's lifts (optional `?muscleGroup=` filter, validated in the
-controller since `validateBody` only covers bodies), `POST /` creates, `PATCH /:id` partially updates
-any of name/sets/reps/weightKg/muscleGroup, `DELETE /:id` removes. Ownership uses one shared gate —
-400 on a malformed id, 404 when missing, 403 when it belongs to someone else.
+**`/api/strength`** (the exercise library: strength + cardio) mirrors the standard shape: the whole router
+is behind `tokenMiddleware`, `GET /` returns the user's exercises (optional `?muscleGroup=` filter, validated
+in the controller since `validateBody` only covers bodies), `POST /` creates, `PATCH /:id` partially updates,
+`DELETE /:id` removes (and takes the exercise out of the user's routines). An exercise's `kind` can't change.
+
+**`/api/workouts`** (routines, logged workouts and everything computed from them), also fully behind the token:
+
+| Endpoint | Returns / does |
+|---|---|
+| `GET /summary/week?date=` | The Sun–Sat week of `date` and the one before: workouts, sets, volume, trained days, sets per muscle, cardio; plus the week's new records. |
+| `GET /prefill?routineDayId=` | A routine day ready to log: each item with its targets, last time and suggestion. |
+| `GET /exercises/:id/last` | One exercise's last time + suggestion (adding it to a workout by hand). |
+| `GET /exercises/:id/progress?range=1m\|3m\|6m\|1y\|all` | Chart series in the range, all-time records, history. |
+| `GET / POST /routines`, `PUT / DELETE /routines/:id`, `POST /routines/:id/activate` | Routine CRUD. A new routine becomes the active one; there is one active routine per user. |
+| `GET /sessions?from=&to=&limit=`, `POST /sessions`, `GET / PUT / DELETE /sessions/:id` | Logged workouts. A single read or save returns `{ session, records, numberInWeek }`. |
+
+`PUT /api/user/workout-preferences` saves `{ trackRir?, weightStepKg? }`. All of them use the same ownership
+gate: 400 on a malformed id, 404 when missing, 403 when it belongs to someone else.
 
 ---
 
@@ -115,14 +128,16 @@ any of name/sets/reps/weightKg/muscleGroup, `DELETE /:id` removes. Ownership use
 
 | Model | Collection | Purpose & non-obvious fields |
 |---|---|---|
-| **User** | `users` | Account + `preferences.timezone` (default `Asia/Jerusalem`), onboarding `profile` (weightKg/heightCm/age/sex), `goalType`, `targetWeightKg`, `timeframeMonths`, `activityLevel`, computed `bmr` + `maintenanceCalories`, `waterTargetMl`, `onboardingCompleted`. `passwordHash` is **`select:false`** (never returned unless explicitly asked). `toSafeObject()` strips the hash. ⚠️ The embedded **`goals`** field is **vestigial** — real goals live in the `Goal` collection (see below). |
+| **User** | `users` | Account + `preferences.timezone` (default `Asia/Jerusalem`), onboarding `profile` (weightKg/heightCm/age/sex), `goalType`, `targetWeightKg`, `timeframeMonths`, `activityLevel`, computed `bmr` + `maintenanceCalories`, `waterTargetMl`, `onboardingCompleted`, `preferences.workouts` (`trackRir`, `weightStepKg`), `defaultCardioAdded` (the default cardio exercises were already added). `passwordHash` is **`select:false`** (never returned unless explicitly asked). `toSafeObject()` strips the hash. ⚠️ The embedded **`goals`** field is **vestigial** — real goals live in the `Goal` collection (see below). |
 | **Goal** | `goals` | **The source of truth for daily targets** (calories/protein/carbs/fat/fiber). One per user (`userId` unique). Onboarding + Settings write here via `goalsService`; the dashboard reads here. |
 | **FoodLog** | `food_logs` | One logged meal: `description`, `items[]` (AI-parsed, `_id:false` subdocs), `totals` (nutrition), `date` (**Date/instant**). Compound index `{userId, date:-1}`. |
 | **DailySummary** | `daily_summaries` | **Pre-computed per-user/day rollup**: `totals`, `logCount`, `exerciseBurned`, plus the targets in force that day: `goalSnapshot` and `maintenanceSnapshot` (both set once on insert). `date` is a **`YYYY-MM-DD` string** (calendar day, not instant). Exists only for days **with food logs** — that's the "logged day" signal. Rebuilt from source (never hand-edited) — see recompute below. |
 | **SavedFood** | `saved_foods` | A reusable food the user can re-log without an AI call: macros stored **per 100** units of its `baseUnit` (`g`/`ml`), scaled by `amount / 100` when logged. `source` records the origin (`manual` / `ai` from a parsed log / `label` from a scanned nutrition label). Index `{userId, name}`. |
 | **NutritionCache** | `nutrition_caches` | Caches AI food results by a normalized key. `unique` key; **TTL index** auto-deletes after 90 days; `hitCount`. |
-| **ExerciseEntry** | `exercise_entries` | ⚠️ The calorie-**BURN** log (not the strength list): `type`, `caloriesBurned`, optional `durationMin`/`note`, `date` (`YYYY-MM-DD` string). Multiple per day allowed. Feeds `DailySummary` + the deficit. |
-| **StrengthExercise** | `strength_exercises` | ⚠️ **Not a log — a living list.** One row per lift the user keeps: `muscleGroup` (enum: back/chest/biceps/triceps/shoulders/abs/legs), `name`, `sets`, `reps`, `weightKg` (default 0 = bodyweight; decimals allowed for 2.5 kg plates). **No `date` field** — rows are overwritten in place as the user gets stronger. `MUSCLE_GROUPS` is exported from this model and is the **single source** for the schema enum, the Joi validator and the controller's `?muscleGroup=` check (`frontend/src/models/strength.ts` mirrors it). Index `{userId, muscleGroup}`. |
+| **ExerciseEntry** | `exercise_entries` | ⚠️ The calorie-**BURN** log (not the workout log): `type`, `caloriesBurned`, optional `durationMin`/`note`, `date` (`YYYY-MM-DD` string). `source: "workout"` marks a row made from a workout's cardio; only the server sets it. Multiple per day allowed. Feeds `DailySummary` + the deficit. |
+| **StrengthExercise** | `strength_exercises` | The user's **exercise library**: `name`, `kind` (`strength` / `cardio`; a row without one is strength) and, for strength, `muscleGroup` (back/chest/biceps/triceps/shoulders/abs/legs). Optional `sets`/`reps`/`weightKg` are only the starting suggestion for an exercise that has no logged workout. `MUSCLE_GROUPS` is exported from this model and is the **single source** for the schema enum, the Joi validator and the controller's `?muscleGroup=` check (`frontend/src/models/strength.ts` mirrors it). |
+| **Routine** | `routines` | `name`, `isActive`, ordered `days[]` (`name`, ordered `items[]` with an exercise and its target: sets × rep range, or minutes). Day `_id`s survive edits, so past workouts stay linked to their day. |
+| **WorkoutSession** | `workout_sessions` | One **dated** workout, kept forever: `date` (`YYYY-MM-DD`, never in the future), optional `name` and routine link, `entries[]`. An entry holds `sets[]` (`weightKg` 0 = bodyweight, `reps`, optional `rir`) or `cardio` (`minutes`, `distanceKm`, `calories`, `addToBurn`, `burnEntryId`). Name, kind and muscle group are **snapshots**, so history survives a renamed or deleted exercise. |
 | **WaterDay** | `water_days` | Running daily total `waterMl`. **Unique compound `{userId,date}`** → safe upsert+`$inc`. |
 | **WeightEntry** | `weight_entries` | `weightKg`, `date` (`YYYY-MM-DD`). **Unique `{userId,date}`** → one per day (re-log overwrites). |
 | **ErrorReport** | `error_reports` | Friends-and-family crash inbox: short `errorId`, source, message/stack, screen/route, apiUrl/status, backend error, userNote, user id/email. Secrets scrubbed before save. |
@@ -130,7 +145,7 @@ any of name/sets/reps/weightKg/muscleGroup, `DELETE /:id` removes. Ownership use
 **Key design choice — DailySummary + recompute:** `foodService.recomputeDailySummary(userId, dateString, tz)`
 is the **single source of truth**. It re-sums a day's `FoodLog`s + `ExerciseEntry`s from scratch and
 upserts the summary (deletes it if zero logs). Every food **log/edit/delete** and every exercise
-**add/remove** calls it, so summaries can never drift. Read paths trust the summary — the weekly
+**add/remove** (also when a workout's cardio does it) calls it, so summaries can never drift. Read paths trust the summary — the weekly
 deficit and the streak are both calculated from it on each request.
 
 ---
@@ -162,17 +177,35 @@ deficit and the streak are both calculated from it on each request.
   `/onboarding` first-run guard is untouched). It prefills from `GET /api/auth/me`, confirms before
   overwriting, and returns to Daily Goals (or `/weight` with `?start=goal&from=weight`, the Weight page's
   **Change goal**). The water target is edited on the **Daily Goals** page (`PUT /api/user/water-target`).
-- **Strength list** — `services/strength-service.ts` is plain CRUD over `strength_exercises` and
-  nothing else: no dates, no recompute, no energy math (§7.2). `GET /api/strength` returns all of a
-  user's lifts sorted `createdAt` **asc**, so the list keeps the order they built it in and editing a
-  row never reshuffles it. Weights are rounded to 2dp on write.
-- **Strength page** — routed at **`/strength`** (component `components/strength/`). It fetches
-  **every** exercise once on mount and filters per muscle-group tab **in memory**, so switching tabs
-  is instant and never re-hits
-  the network; create/edit/delete patch the local list rather than refetching. The core action is
-  bumping a weight: the card's −/+ updates state immediately and fires a **debounced** `PATCH`
-  (~600 ms after the last tap) — a stale-response guard drops a reply that a newer tap has superseded,
-  and any queued bump is flushed on unmount so navigating away mid-tap can't lose it.
+- **Workout rules** — pure functions in `utils/workout-stats.ts`; `workout-service.ts` and
+  `routine-service.ts` only gather the data. Volume, est. 1RM (Epley), records, week stats, suggestions and
+  the next routine day are **computed on each request and never stored**, so editing or deleting any past
+  workout is right on the next read. A record is strictly better than every earlier workout; the first
+  workout of an exercise is a baseline, not a record. The next routine day is the one after the last day
+  done, wrapping around, whatever the weekday.
+- **Progression suggestion** (`suggestNext`) — from the last logged workout: every set at the top of the
+  rep range → add the user's weight step; otherwise the same weight, aiming for the top of the range.
+  Without a range (not from a routine) → the same weight and one more rep on the first set. Bodyweight → one
+  more rep per set. No history → the library row's own numbers, if it has any.
+- **Cardio → calorie burn** — `workout-service.ts` creates an `ExerciseEntry` through `exerciseService` for
+  each cardio that has calories and `addToBurn`, and `exerciseService` recomputes that day. Editing a workout
+  replaces its burns, deleting it removes them, and a burn the user already deleted on Home counts as gone.
+  Burns are taken back if saving the workout fails.
+- **Workout screens** — `/workouts` (`components/workouts/`: routine card, week card, new bests, recent
+  workouts), `/workouts/log` (`?day=` starts from a routine day) and `/workouts/:id/edit` (both
+  `components/workout-log/`), `/workouts/:id` (`workout-detail/`), `/workouts/exercise/:id`
+  (`exercise-progress/`), `/workouts/routine` and `/workouts/routine/edit` (`routine/`, `routine-edit/`; edit also
+  creates), `/settings/exercises` (`exercise-library/`). `/strength` redirects to `/workouts`. The screens word
+  and draw what the backend computed; they do no records or suggestion math.
+- **Logging a workout** — set rows start empty with last time's numbers as placeholders, so nothing that
+  wasn't done is saved by accident; **Use** fills in the suggestion, and rows left empty are skipped. A changed
+  but unsaved workout is kept in localStorage under `ft_workout_draft_<userId>` (`utils/workout-draft.ts`) and
+  cleared on save. After a save or delete the screen calls `bump()`, so a cardio burn shows on Home at once.
+- **Exercise library** — `strength-service.ts` is plain CRUD, listed `createdAt` **asc** so the order never
+  reshuffles. The first read adds a few default cardio exercises, once per user. `<ExercisePicker>` (workout log,
+  routine editor) and `<ExerciseForm>` are the only places to pick or edit an exercise.
+- **Workout settings** — Track RIR and the weight step live in `User.preferences.workouts`, so they follow
+  the account. Turning RIR off hides its box everywhere; values already logged are kept.
 - **Weight tracking** — the `/weight` page (log form + actual-vs-target chart + history) is routed and
   works as it always did, but it is **no longer in the bottom nav**; its entry point is the
   **Track Weight** row in Settings. Two pieces live outside the page so they exist exactly once:
@@ -226,17 +259,17 @@ deficit and the streak are both calculated from it on each request.
    The frontend (`WeeklyRing`, `WeeklyCalories`) does **no deficit math** — it only renders the response.
    The same holds for the **streak**: `/api/food/streak` (rules in `utils/streak.ts`) is authoritative,
    it is never stored or cached on the server, and `StreakCard` does no streak math.
-2. **The strength feature is ISOLATED from the energy system.** `StrengthExercise` has **no date
-   field**, and `strength-service.ts` touches **only** the `strength_exercises` collection. It must
-   never read or write `ExerciseEntry`, `DailySummary`, `recomputeDailySummary`, the `/deficit`
-   endpoint or `utils/energy.ts`, and nothing in it may ever be wired into deficit/calorie math.
-   Sets, reps and kilos are not energy — it is a living list of lifts, not a log of workouts.
-3. **Don't confuse the two "exercise" features.** They are unrelated, and the names are close enough
-   to cause real damage:
+2. **Workouts have ONE link to the energy system.** Workouts are dated and kept forever. The only thing in
+   them that reaches calories is the cardio → `ExerciseEntry` sync in `workout-service.ts`, and it goes
+   through `exerciseService`. Nothing else in workouts may read or write `DailySummary`,
+   `recomputeDailySummary`, the `/deficit` endpoint or `utils/energy.ts`. Sets, reps and kilos are not
+   energy and never become calories. Workout stats are computed on request (`utils/workout-stats.ts`), never stored.
+3. **Don't confuse the two "exercise" features.** The names are close enough to cause real damage:
    - `/api/exercise` + **`ExerciseEntry`** (`exercise_entries`) — **dated calorie-BURN entries**;
-     feed `DailySummary` and the deficit. Frontend: `components/exercise-list/` (dashboard section).
-   - `/api/strength` + **`StrengthExercise`** (`strength_exercises`) — the **undated strength list**;
-     isolated per §7.2. Frontend: `components/strength/`, routed at `/strength`.
+     feed `DailySummary` and the deficit. Frontend: `components/exercise-list/` (dashboard section), which
+     also shows the burns that came from a workout's cardio.
+   - `/api/strength` + **`StrengthExercise`** (`strength_exercises`) — the **exercise library** that routines
+     and workouts (`/api/workouts`) pick from. It has no dates and no calories.
 4. **Dates are `YYYY-MM-DD` calendar strings**, computed with the shared tz-safe helpers
    (`backend/src/utils/date-tz.ts` ⇆ mirrored in `frontend/src/utils/date.ts`). Weeks are **Sunday→Saturday**
    via `getWeekRange`; both sides must use it so the strip and deficit always agree. Default tz `Asia/Jerusalem`.
@@ -248,7 +281,7 @@ deficit and the streak are both calculated from it on each request.
    maintenance) before overwriting and `applyTargetsToToday` after (`goalsService.setGoals`, onboarding /
    recalculate, activity level already do). The weekly deficit uses each day's `maintenanceSnapshot`; Home shows
    a day's `goalSnapshot` when it has one.
-7. **Only auth is in Redux.** Server data (day, summaries, deficit, water, exercise) is fetched **on demand**
+7. **Only auth is in Redux.** Server data (day, summaries, deficit, water, exercise, workouts) is fetched **on demand**
    in components; the day/refresh signal lives in `refresh-context` (`selectedDate` + `refreshKey`, not Redux).
 8. **Ownership checks** on edit/delete: services verify the doc's `userId === req.user._id` (403 otherwise).
 9. **Secrets only in env vars** (never committed). Login errors are generic ("invalid email or password") to
@@ -308,7 +341,8 @@ deficit and the streak are both calculated from it on each request.
    `styles/colors.ts` (`var(--token)` strings). Reuse the shared
    UI blocks rather than restyling your own: `.btn` + variant, `.field`/`.input`/`.form-error`,
    `.card-list`/`.chip` (index.css), `<Sheet>` for any bottom sheet, `<ActionMenu>` for a card's
-   actions, `<Skeleton>`/`<SkeletonGroup>` for loading (see `design-system/nutritrack/MASTER.md` §4).
+   actions, `<Skeleton>`/`<SkeletonGroup>` for loading, `<PageHead>` for a page with a back arrow, `<ConfirmSheet>`
+   for "are you sure?", `<Switch>` for on/off (see `design-system/nutritrack/MASTER.md` §4).
    Accent rule: `--accent` is a fill; accent text/icons/borders use `--accent-ink`.
 4. **Check it visually** — `tools/ui-check/` runs the frontend against a mock API (sample data, no
    backend, no login) and screenshots routes/states at phone widths in headless Chrome; `audit.mjs`
@@ -326,7 +360,7 @@ respect Express route order; call the recompute helper on any change to a day's 
 
 - **No automated tests.** Only CRA's default `App.test.tsx` (still the template's "learn react" check,
   so it fails against this app); no backend tests. Pure functions in
-  `energy.ts`/`date-tz.ts`/`streak.ts` are the easiest first targets.
+  `energy.ts`/`date-tz.ts`/`streak.ts`/`workout-stats.ts` are the easiest first targets.
 - **Crash-reporting is a testing-phase feature** behind `REACT_APP_TESTING` + `ADMIN_REPORT_KEY`; turn off
   for real production.
 - **`User.goals` is vestigial** — the `Goal` collection is authoritative; the embedded field could be removed.

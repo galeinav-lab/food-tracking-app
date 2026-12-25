@@ -7,15 +7,7 @@ export interface IExerciseEntry {
     caloriesBurned: number;
     durationMin?: number;
     note?: string;
+    source?: "manual" | "workout"; // workout = created by a cardio entry in a logged workout
     createdAt: string;
     updatedAt: string;
-}
-
-// Body of POST /api/exercise (date optional -> backend defaults to today, user tz).
-export interface IAddExerciseInput {
-    type: string;
-    caloriesBurned: number;
-    durationMin?: number;
-    note?: string;
-    date?: string;
 }

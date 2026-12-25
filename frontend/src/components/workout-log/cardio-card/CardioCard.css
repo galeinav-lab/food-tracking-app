@@ -1,0 +1,41 @@
+.cardio-tag {
+    font-weight: 700;
+    color: var(--macro-fat-ink);
+}
+
+.cardio-fields {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-sm);
+}
+
+.cardio-field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+}
+
+.cardio-burn {
+    display: flex;
+    align-items: center;
+    gap: var(--space-md);
+    padding: var(--space-sm) var(--space-md);
+    border-radius: var(--r-control);
+}
+
+.cardio-burn-main {
+    flex: 1;
+}
+
+.cardio-burn-title {
+    margin: 0;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    line-height: 1.35;
+}
+
+.cardio-burn-help {
+    margin: 0;
+    font-size: var(--text-xs);
+    color: var(--muted);
+}

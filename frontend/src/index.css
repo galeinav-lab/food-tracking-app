@@ -117,6 +117,8 @@
     /* Scrim behind sheets and the + fan. */
     --scrim: rgba(17, 18, 20, 0.32);
     --danger-soft: rgba(185, 28, 28, 0.08);
+    --warning-soft: rgba(180, 83, 9, 0.08);
+    --success-soft: rgba(21, 128, 61, 0.08);
 
     /* Surface tiers. Cards are solid (no backdrop blur); the bottom nav is the
        only blurred surface, frosted over the content scrolling under it. */
@@ -268,6 +270,8 @@ html[data-theme="dark"] {
 
     --scrim: rgba(0, 0, 0, 0.60);
     --danger-soft: rgba(248, 113, 113, 0.12);
+    --warning-soft: rgba(251, 191, 36, 0.12);
+    --success-soft: rgba(74, 222, 128, 0.12);
 
     --glass-bg: #1A1B1F;
     --glass-inset-bg: #141518;
@@ -588,6 +592,21 @@ code {
     color: var(--error);
 }
 
+/* Filled with the text colour: the main action inside a card on a screen that
+   already has a lime one. */
+.btn-strong {
+    background: var(--text);
+    color: var(--surface);
+}
+
+/* Dashed outline: "+ Add …" at the end of a list inside a card. */
+.btn-dashed {
+    background: transparent;
+    border: 1.5px dashed var(--border-strong);
+    border-radius: var(--r-control);
+    color: var(--accent-ink);
+}
+
 .btn-secondary:disabled,
 .btn-danger:disabled {
     opacity: 0.6;
@@ -704,6 +723,112 @@ code {
     margin: 0;
     color: var(--error);
     font-size: var(--text-sm);
+}
+
+/* A content card with a heading and a column of things under it. Surface = .glass. */
+.panel {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-md);
+    padding: var(--space-lg);
+    border-radius: var(--r-card);
+}
+
+.panel-title {
+    margin: 0;
+    font-size: var(--text-base);
+    font-weight: 700;
+}
+
+/* Page body made of cards, one under the other. */
+.page-stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-lg);
+}
+
+/* Segmented control: a pill track with one selected option (aria-pressed for a
+   toggle, aria-selected for tabs). More options than fit scroll sideways. */
+.segmented {
+    display: flex;
+    gap: var(--space-xs);
+    padding: var(--space-xs);
+    border-radius: var(--r-pill);
+    background: var(--surface-2);
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.segmented::-webkit-scrollbar {
+    display: none;
+}
+
+.segmented > button {
+    flex: 1 0 auto;
+    min-height: 40px;
+    padding: 0 var(--space-md);
+    border: none;
+    border-radius: var(--r-pill);
+    background: transparent;
+    color: var(--muted);
+    font-size: var(--text-sm);
+    font-weight: 700;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.segmented > button[aria-pressed="true"],
+.segmented > button[aria-selected="true"] {
+    background: var(--accent);
+    color: var(--on-accent);
+}
+
+.segmented > button:focus-visible {
+    outline: 2px solid var(--accent-ink);
+    outline-offset: -2px;
+}
+
+/* A page's main action, kept in reach just above the bottom nav while scrolling.
+   Last child of the page; sticky, so it lines up with the content column. */
+.sticky-action {
+    position: sticky;
+    bottom: calc(var(--nav-clearance) - var(--space-md) + env(safe-area-inset-bottom, 0px));
+    z-index: 10;
+}
+
+.sticky-action .btn {
+    min-height: 52px;
+    font-weight: 700;
+    box-shadow: var(--shadow-accent);
+}
+
+/* Failed load: a friendly line and a retry button. */
+.load-error {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-md);
+    padding: var(--space-2xl) var(--space-lg);
+    text-align: center;
+}
+
+.hint {
+    margin: 0;
+    font-size: var(--text-sm);
+    line-height: 1.5;
+    color: var(--muted);
+}
+
+/* Arrow at the end of a row that opens something. */
+.row-chev {
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: var(--muted);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 }
 
 /* Subtle light scrollbars */

@@ -38,6 +38,7 @@ class ExerciseService {
             caloriesBurned: input.caloriesBurned,
             durationMin: input.durationMin,
             note: input.note,
+            source: input.source ?? "manual",
         });
 
         // Keep the day's DailySummary exercise burn in sync (food-day summaries only).

@@ -7,3 +7,9 @@ export interface SetActivityLevelInput {
 export interface SetWaterTargetInput {
     waterTargetMl: number;
 }
+
+// PUT /api/user/workout-preferences: at least one field.
+export interface SetWorkoutPreferencesInput {
+    trackRir?: boolean;
+    weightStepKg?: number;
+}

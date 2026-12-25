@@ -1,0 +1,12 @@
+/* Fields = .field / .input, buttons = .btn; layout only. */
+.ex-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-lg);
+}
+
+.ex-form-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-md);
+}

@@ -1,17 +1,18 @@
-// Input types for the strength-training exercise LIST (/api/strength).
+// Input types for the exercise LIBRARY (/api/strength).
 // Separate from types/exercise.ts, which belongs to the calorie-burn log.
-import { MuscleGroup } from "../models/strength-exercise";
+import { ExerciseKind, MuscleGroup } from "../models/strength-exercise";
 
 // POST /api/strength
 export interface CreateStrengthExerciseInput {
-    muscleGroup: MuscleGroup;
+    kind: ExerciseKind; // omitted => "strength" (set by the Joi schema)
+    muscleGroup?: MuscleGroup; // strength only, required there
     name: string;
-    sets: number;
-    reps: number;
-    weightKg?: number; // omitted => 0 (bodyweight)
+    sets?: number;
+    reps?: number;
+    weightKg?: number;
 }
 
-// PATCH /api/strength/:id — partial edit, at least one field.
+// PATCH /api/strength/:id: partial edit, at least one field. `kind` can't change.
 export interface UpdateStrengthExerciseInput {
     muscleGroup?: MuscleGroup;
     name?: string;

@@ -62,7 +62,9 @@ Chips layer their tint over an opaque `--surface`, so their contrast never depen
 | `--success` | `#15803D` | Text-safe green (≠ lime accent) |
 | `--warning` | `#B45309` | Surplus / over goal |
 | `--error` | `#B91C1C` | Errors, destructive |
-| `--danger-soft` | `rgba(185, 28, 28, 0.08)` | Destructive hover tint |
+| `--danger-soft` | `rgba(185, 28, 28, 0.08)` | Destructive hover tint; RIR 0 |
+| `--warning-soft` | `rgba(180, 83, 9, 0.08)` | Tint behind `--warning` text (RIR 1–2) |
+| `--success-soft` | `rgba(21, 128, 61, 0.08)` | Tint behind `--success` text (RIR 3+) |
 | `--water` | `#0EA5E9` | Water fill |
 | `--ring-track` | `rgba(17, 18, 20, 0.07)` | Empty ring/bar track |
 | `--scrim` | `rgba(17, 18, 20, 0.32)` | Behind sheets and the + menu |
@@ -121,6 +123,7 @@ Blue and Purple fills are deep in light mode, so text on them is white; `--on-ac
 | `--glass-float-bg` | `#222328` | `--ring-track`, `--chart-grid` | white 8% |
 | `--glass-nav-bg` / `--glass-bg-solid` | `#1A1B1F` 72% / 96% | `--chart-cursor`, `--chart-bar-track` | white 5% |
 | `--scrim` | black 60% | `--danger-soft` | red 12% |
+| `--warning-soft` | amber 12% | `--success-soft` | green 12% |
 
 - Shadows are black and kept low: floats lift by their lighter fill. `--shadow-raised` stays soft
   (`0 2px 6px` 20% + `0 12px 28px` 24%), so a toast's shadow doesn't dim the accent fill below it.
@@ -179,13 +182,20 @@ Context rules:
 
 - **Buttons** — `.btn` + `.btn-primary` (lime fill, dark text) / `.btn-secondary` / `.btn-danger`,
   optional `.btn-sm` / `.btn-block` / `.btn-icon`. Press-compress, focus ring in `--accent-ink`,
-  hover gated to `(hover: hover)`. Toggles: `.btn-secondary` + `aria-pressed="true"`. Waiting on the
+  hover gated to `(hover: hover)`. `.btn-strong` (filled with the text colour) is the main action inside a
+  card on a screen that already has an accent one; `.btn-dashed` ends a list with "+ Add …". Toggles: `.btn-secondary` + `aria-pressed="true"`. Waiting on the
   server: `.btn-loading` + `disabled` + `aria-busy` (transform-only spinner). Only `transform` is
   transitioned.
 - **Form fields** — `.field` > `.field-label` + `.input` (`.input-sm` next to `.btn-sm`), errors as
   `<p class="form-error" role="alert">`. Focus = ink border + soft lime ring; `aria-invalid="true"`
   gives the error border.
-- **Bottom sheet** — `<Sheet title ariaLabel onClose>` (`components/sheet/`).
+- **Bottom sheet** — `<Sheet title ariaLabel onClose>` (`components/sheet/`); `<ConfirmSheet>` on top of it for
+  "are you sure?".
+- **Page layout** — `<PageHead title subtitle backTo>` (back arrow + title + optional button), `.page-stack`
+  (cards one under the other), `.panel` + `.panel-title` (card with a heading), `.sticky-action` (the page's
+  main button, kept just above the nav), `.load-error` + `.hint` (failed load with a retry).
+- **Choices** — `.segmented` (pill track, `aria-pressed` marks the selected one; scrolls sideways when full),
+  `<Switch checked label onChange>` for on/off.
 - **Loading** — `<Skeleton shape="line|block|circle">` in `<SkeletonGroup label>`; opacity-only pulse.
 - **Lists & chips** — `.card-list` + `.stagger`; `.chip` + `.chip-accent` / `-protein` / `-carbs` /
   `-fat` / `-burn`.

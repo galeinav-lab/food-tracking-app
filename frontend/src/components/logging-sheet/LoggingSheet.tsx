@@ -3,13 +3,12 @@ import { useNavigate } from "react-router-dom";
 import { useRefresh } from "../../context/refresh-context";
 import { formatDateLabel, todayInTimeZone } from "../../utils/date";
 import FoodLog from "../food-log/FoodLog";
-import ExerciseLog from "../exercise-log/ExerciseLog";
 import SavedFoodPicker from "../saved-food-picker/SavedFoodPicker";
 import LabelScanner from "../label-scanner/LabelScanner";
 import Sheet from "../sheet/Sheet";
 import "./LoggingSheet.css";
 
-export type LogMode = "meal" | "workout" | "saved" | "scan";
+export type LogMode = "meal" | "saved" | "scan";
 
 interface LoggingSheetProps {
     open: boolean;
@@ -17,9 +16,9 @@ interface LoggingSheetProps {
     onClose: () => void;
 }
 
-// Bottom sheet for logging. Shows ONE form depending on the chosen mode (meal or
-// workout). Both attach to the dashboard's selected date and, on success, refresh
-// the day + close + return to the dashboard so the user sees the update.
+// Bottom sheet for logging food. Shows ONE form depending on the chosen mode. Meals
+// attach to the dashboard's selected date and, on success, refresh the day + close +
+// return to the dashboard so the user sees the update.
 function LoggingSheet({ open, mode, onClose }: LoggingSheetProps): JSX.Element | null {
     const { bump, timeZone, selectedDate } = useRefresh();
     const navigate = useNavigate();
@@ -37,11 +36,9 @@ function LoggingSheet({ open, mode, onClose }: LoggingSheetProps): JSX.Element |
     const title =
         mode === "meal"
             ? "Log meal"
-            : mode === "workout"
-              ? "Log workout"
-              : mode === "saved"
-                ? "Saved foods"
-                : "Scan label";
+            : mode === "saved"
+              ? "Saved foods"
+              : "Scan label";
 
     return (
         <Sheet
@@ -56,9 +53,6 @@ function LoggingSheet({ open, mode, onClose }: LoggingSheetProps): JSX.Element |
             <div className="sheet-body">
                 <section className="sheet-section">
                     {mode === "meal" && <FoodLog date={selectedDate} onLogged={handleLogged} />}
-                    {mode === "workout" && (
-                        <ExerciseLog date={selectedDate} onLogged={handleLogged} />
-                    )}
                     {mode === "saved" && (
                         <SavedFoodPicker date={selectedDate} onLogged={handleLogged} />
                     )}

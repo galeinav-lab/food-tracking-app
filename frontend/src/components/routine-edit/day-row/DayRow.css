@@ -1,0 +1,21 @@
+.day-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+}
+
+.day-row-name {
+    flex: 1;
+    min-width: 0;
+    font-weight: 600;
+}
+
+.day-row-selected .day-row-name {
+    border-color: var(--accent-ink);
+}
+
+.day-row-count {
+    flex-shrink: 0;
+    min-width: 62px;
+    min-height: 36px;
+}

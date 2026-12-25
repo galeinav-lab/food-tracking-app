@@ -1,5 +1,8 @@
 import { Document, Model, Schema, Types, model } from "mongoose";
 
+// manual = logged by hand; workout = created by a cardio entry in a logged workout.
+export type ExerciseEntrySource = "manual" | "workout";
+
 export interface IExerciseEntry extends Document {
     _id: Types.ObjectId;
     userId: Types.ObjectId;
@@ -8,6 +11,7 @@ export interface IExerciseEntry extends Document {
     caloriesBurned: number;
     durationMin?: number;
     note?: string;
+    source: ExerciseEntrySource;
     createdAt: Date;
     updatedAt: Date;
 }
@@ -35,6 +39,7 @@ const ExerciseEntrySchema = new Schema<IExerciseEntry>(
         },
         durationMin: { type: Number, min: 0, max: 1440 },
         note: { type: String, trim: true, maxlength: 280 },
+        source: { type: String, enum: ["manual", "workout"], default: "manual" },
     },
     { timestamps: true }
 );

@@ -1,13 +1,15 @@
 // ── StrengthService ────────────────────────────────────────────────────────
-// CRUD for the user's persistent strength-training list. Deliberately isolated:
-// it touches ONLY the `strength_exercises` collection — no DailySummary, no
-// recompute, no energy math. Nothing here can affect calories or the deficit.
+// CRUD for the user's exercise library (strength + cardio): what they pick from
+// when logging a workout or building a routine. No dates and no energy math here.
 import { Types } from "mongoose";
 import {
+    DEFAULT_CARDIO_NAMES,
     IStrengthExercise,
     MuscleGroup,
     StrengthExercise,
 } from "../models/strength-exercise";
+import { Routine } from "../models/routine";
+import { User } from "../models/user";
 import {
     ForbiddenError,
     ResourceNotFound,
@@ -17,15 +19,17 @@ import {
     CreateStrengthExerciseInput,
     UpdateStrengthExerciseInput,
 } from "../types/strength";
+import { round2 } from "../utils/workout-stats";
 import { BaseService } from "./base-service";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyFilter = any;
 
-// Keeps stored weights tidy (no 62.50000000000001 from a client's arithmetic).
-const round2 = (n: number): number => Math.round(n * 100) / 100;
-
 class StrengthService extends BaseService<IStrengthExercise> {
+
+    // Users whose default cardio is being added right now, so two requests at the
+    // same moment share one insert instead of racing.
+    private readonly seeding = new Map<string, Promise<void>>();
 
     public constructor() {
         super(StrengthExercise);
@@ -39,23 +43,25 @@ class StrengthService extends BaseService<IStrengthExercise> {
     ): Promise<IStrengthExercise> {
         return StrengthExercise.create({
             userId: new Types.ObjectId(userId),
+            kind: input.kind,
             muscleGroup: input.muscleGroup,
             name: input.name,
             sets: input.sets,
             reps: input.reps,
-            weightKg: round2(input.weightKg ?? 0),
+            weightKg: input.weightKg === undefined ? undefined : round2(input.weightKg),
         });
     }
 
     // The user's exercises, oldest first (createdAt asc) so the list keeps a
     // stable order the user built up — editing a row never reshuffles it.
     public async list(userId: string, muscleGroup?: MuscleGroup): Promise<IStrengthExercise[]> {
+        await this.ensureDefaultCardio(userId);
         const filter: AnyFilter = { userId: new Types.ObjectId(userId) };
         if (muscleGroup) filter.muscleGroup = muscleGroup;
-        return StrengthExercise.find(filter).sort({ createdAt: 1 }).exec();
+        return StrengthExercise.find(filter).sort({ createdAt: 1, _id: 1 }).exec();
     }
 
-    // Single ownership gate for update/remove: 404 when it doesn't exist,
+    // Single ownership gate for every read/write by id: 404 when it doesn't exist,
     // 403 when it exists but belongs to someone else.
     public async getOwned(userId: string, id: string): Promise<IStrengthExercise> {
         if (!Types.ObjectId.isValid(id)) {
@@ -69,13 +75,24 @@ class StrengthService extends BaseService<IStrengthExercise> {
         return doc;
     }
 
+    // The user's library rows for these ids, by id. Missing and foreign ids are
+    // simply absent; the caller decides what that means.
+    public async getOwnedMap(userId: string, ids: string[]): Promise<Map<string, IStrengthExercise>> {
+        const filter: AnyFilter = { _id: { $in: ids }, userId: new Types.ObjectId(userId) };
+        const rows = await StrengthExercise.find(filter).exec();
+        return new Map(rows.map((row) => [String(row._id), row]));
+    }
+
     public async update(
         userId: string,
         id: string,
         input: UpdateStrengthExerciseInput
     ): Promise<IStrengthExercise> {
         const doc = await this.getOwned(userId, id);
-        if (input.muscleGroup !== undefined) doc.muscleGroup = input.muscleGroup;
+        if (input.muscleGroup !== undefined) {
+            if (doc.kind === "cardio") throw new ValidationError("Cardio has no muscle group");
+            doc.muscleGroup = input.muscleGroup;
+        }
         if (input.name !== undefined) doc.name = input.name;
         if (input.sets !== undefined) doc.sets = input.sets;
         if (input.reps !== undefined) doc.reps = input.reps;
@@ -84,9 +101,38 @@ class StrengthService extends BaseService<IStrengthExercise> {
         return doc;
     }
 
+    // Logged workouts keep their own snapshot, so only the routines need cleaning.
     public async remove(userId: string, id: string): Promise<void> {
         const doc = await this.getOwned(userId, id);
+        const filter: AnyFilter = { userId: doc.userId };
+        const pull: AnyFilter = { $pull: { "days.$[].items": { exerciseId: doc._id } } };
+        await Routine.updateMany(filter, pull).exec();
         await doc.deleteOne();
+    }
+
+    // Adds the default cardio exercises once per user. The flag on User means a
+    // default the user deletes stays deleted.
+    private async ensureDefaultCardio(userId: string): Promise<void> {
+        const running = this.seeding.get(userId);
+        if (running) return running;
+
+        const seeding = this.addDefaultCardio(userId).finally(() => this.seeding.delete(userId));
+        this.seeding.set(userId, seeding);
+        return seeding;
+    }
+
+    private async addDefaultCardio(userId: string): Promise<void> {
+        const pending: AnyFilter = { _id: userId, defaultCardioAdded: { $ne: true } };
+        if (!(await User.exists(pending))) return;
+
+        await StrengthExercise.insertMany(
+            DEFAULT_CARDIO_NAMES.map((name) => ({
+                userId: new Types.ObjectId(userId),
+                kind: "cardio" as const,
+                name,
+            }))
+        );
+        await User.updateOne(pending, { $set: { defaultCardioAdded: true } }).exec();
     }
 
 }

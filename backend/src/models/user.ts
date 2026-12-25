@@ -8,9 +8,15 @@ export interface IUserGoals {
     fiber: number;
 }
 
+export interface IWorkoutPreferences {
+    trackRir: boolean;
+    weightStepKg: number; // how much a progression suggestion adds
+}
+
 export interface IUserPreferences {
     units: "metric" | "imperial";
     timezone: string;
+    workouts: IWorkoutPreferences;
 }
 
 export interface IUserProfile {
@@ -41,6 +47,9 @@ export interface IUserModel extends Document {
     // Daily water target in ml (editable in settings; default 3000 = 3 L).
     waterTargetMl?: number;
     onboardingCompleted: boolean;
+    // The default cardio exercises were added to the library (strengthService), so
+    // one the user deletes never comes back.
+    defaultCardioAdded?: boolean;
     toSafeObject(): Record<string, unknown>;
 }
 
@@ -88,6 +97,10 @@ const UserSchema = new Schema<IUserModel>(
         preferences: {
             units: { type: String, enum: ["metric", "imperial"], default: "metric" },
             timezone: { type: String, default: "Asia/Jerusalem" },
+            workouts: {
+                trackRir: { type: Boolean, default: true },
+                weightStepKg: { type: Number, default: 2.5, min: 0.5, max: 10 },
+            },
         },
         profile: {
             weightKg: { type: Number },
@@ -107,6 +120,7 @@ const UserSchema = new Schema<IUserModel>(
         maintenanceCalories: { type: Number },
         waterTargetMl: { type: Number, default: 3000 },
         onboardingCompleted: { type: Boolean, default: false },
+        defaultCardioAdded: { type: Boolean },
     },
     { timestamps: true }
 );

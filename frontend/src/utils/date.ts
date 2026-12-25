@@ -74,3 +74,15 @@ export function dateStringToDayNumber(dateStr: string): number {
     const [y, m, d] = dateStr.split("-").map(Number);
     return Math.floor(Date.UTC(y, m - 1, d) / 86400000);
 }
+
+// Short weekday of a "YYYY-MM-DD" calendar date, e.g. "Wed".
+export function formatWeekday(dateStr: string): string {
+    const [y, m, d] = dateStr.split("-").map(Number);
+    return new Date(y, m - 1, d).toLocaleDateString(undefined, { weekday: "short" });
+}
+
+// Month and year of a "YYYY-MM-DD" calendar date, e.g. "Sep 2026".
+export function formatMonth(dateStr: string): string {
+    const [y, m, d] = dateStr.split("-").map(Number);
+    return new Date(y, m - 1, d).toLocaleDateString(undefined, { month: "short", year: "numeric" });
+}

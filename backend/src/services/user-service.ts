@@ -1,6 +1,6 @@
 import { User } from "../models/user";
 import { UnauthorizedError } from "../models/client-error";
-import { SetActivityLevelInput, SetWaterTargetInput } from "../types/user";
+import { SetActivityLevelInput, SetWaterTargetInput, SetWorkoutPreferencesInput } from "../types/user";
 import { calculateEnergy } from "../utils/energy";
 import { foodService } from "./food-service";
 
@@ -55,6 +55,22 @@ class UserService {
         if (!user) throw new UnauthorizedError("User not found");
 
         user.waterTargetMl = input.waterTargetMl;
+        await user.save();
+        return user.toSafeObject();
+    }
+
+    // Workout settings: the RIR box and how much a suggestion adds.
+    public async setWorkoutPreferences(
+        userId: string,
+        input: SetWorkoutPreferencesInput
+    ): Promise<Record<string, unknown>> {
+        const user = await User.findById(userId).exec();
+        if (!user) throw new UnauthorizedError("User not found");
+
+        if (input.trackRir !== undefined) user.preferences.workouts.trackRir = input.trackRir;
+        if (input.weightStepKg !== undefined) {
+            user.preferences.workouts.weightStepKg = Math.round(input.weightStepKg * 100) / 100;
+        }
         await user.save();
         return user.toSafeObject();
     }

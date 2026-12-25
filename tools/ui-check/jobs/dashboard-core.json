@@ -34,13 +34,6 @@
   "actions": "click(\".bn-add\"); await sleep(450); click(\".bn-fan-meal\"); await sleep(1300);"
  },
  {
-  "name": "375-sheet-workout",
-  "width": 375,
-  "height": 812,
-  "path": "/",
-  "actions": "click(\".bn-add\"); await sleep(450); click(\".bn-fan-workout\"); await sleep(1300);"
- },
- {
   "name": "375-sheet-saved",
   "width": 375,
   "height": 812,
@@ -100,13 +93,6 @@
   "height": 915,
   "path": "/",
   "actions": "click(\".bn-add\"); await sleep(450); click(\".bn-fan-meal\"); await sleep(1300);"
- },
- {
-  "name": "412-sheet-workout",
-  "width": 412,
-  "height": 915,
-  "path": "/",
-  "actions": "click(\".bn-add\"); await sleep(450); click(\".bn-fan-workout\"); await sleep(1300);"
  },
  {
   "name": "412-sheet-saved",

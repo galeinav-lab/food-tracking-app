@@ -5,7 +5,7 @@ import { toastBus } from "../../services/toast-bus";
 import "./BottomNav.css";
 
 interface BottomNavProps {
-    // Open the logging sheet in the chosen mode (meal or workout).
+    // Open the logging sheet in the chosen mode.
     onAdd: (mode: LogMode) => void;
 }
 
@@ -51,9 +51,8 @@ function BottomNav({ onAdd }: BottomNavProps): JSX.Element {
                     <span className="bn-label">History</span>
                 </NavLink>
 
-                {/* Fan-out, growing upward from the +: the four WORKING actions fill
-                    the two thumb-reachable rows [Meal | Saved] then [Workout | Scan],
-                    with the lone coming-soon placeholder [Photo] on top. */}
+                {/* Fan-out, growing upward from the +: a 2×2 grid,
+                    [Meal | Saved] nearest the thumb, then [Scan | Photo]. */}
                 <div className={open ? "bn-center bn-open" : "bn-center"}>
                     <button type="button" className="bn-fan glass-float bn-fan-meal" onClick={() => pick("meal")} tabIndex={open ? 0 : -1}>
                         <svg viewBox="0 0 24 24" className="bn-fan-icon" aria-hidden="true">
@@ -70,19 +69,6 @@ function BottomNav({ onAdd }: BottomNavProps): JSX.Element {
                             <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
                         </svg>
                         <span className="bn-fan-label">Saved</span>
-                    </button>
-
-                    <button type="button" className="bn-fan glass-float bn-fan-workout" onClick={() => pick("workout")} tabIndex={open ? 0 : -1}>
-                        <svg viewBox="0 0 24 24" className="bn-fan-icon" aria-hidden="true">
-                            <path d="M6.5 6.5 17.5 17.5" />
-                            <path d="m21 21-1-1" />
-                            <path d="m3 3 1 1" />
-                            <path d="m18 22 4-4" />
-                            <path d="m2 6 4-4" />
-                            <path d="m3 10 7-7" />
-                            <path d="m14 21 7-7" />
-                        </svg>
-                        <span className="bn-fan-label">Workout</span>
                     </button>
 
                     {/* Label scanning — a real, working action (replaced the planned
@@ -127,7 +113,7 @@ function BottomNav({ onAdd }: BottomNavProps): JSX.Element {
                         type="button"
                         className="bn-add"
                         onClick={() => setOpen((o) => !o)}
-                        aria-label="Log meal or workout"
+                        aria-label="Log food"
                         aria-expanded={open}
                     >
                         <svg viewBox="0 0 24 24" className="bn-add-icon" aria-hidden="true">
@@ -136,9 +122,7 @@ function BottomNav({ onAdd }: BottomNavProps): JSX.Element {
                     </button>
                 </div>
 
-                {/* Strength-training list (dumbbell — same icon the Workout
-                    fan action uses). Purely a list of lifts: no calorie logging. */}
-                <NavLink to="/strength" className={navClass}>
+                <NavLink to="/workouts" className={navClass}>
                     <svg viewBox="0 0 24 24" className="bn-icon" aria-hidden="true">
                         <path d="M6.5 6.5 17.5 17.5" />
                         <path d="m21 21-1-1" />
@@ -148,7 +132,7 @@ function BottomNav({ onAdd }: BottomNavProps): JSX.Element {
                         <path d="m3 10 7-7" />
                         <path d="m14 21 7-7" />
                     </svg>
-                    <span className="bn-label">Lifts</span>
+                    <span className="bn-label">Workouts</span>
                 </NavLink>
 
                 <NavLink to="/settings" className={navClass}>

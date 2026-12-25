@@ -1,0 +1,17 @@
+.redit-label {
+    margin: 0;
+}
+
+.redit-templates {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+}
+
+.redit-templates .btn {
+    min-height: 36px;
+}
+
+.redit-day-title {
+    overflow-wrap: anywhere;
+}

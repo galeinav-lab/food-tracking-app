@@ -1,0 +1,102 @@
+.progress-card {
+    gap: var(--space-lg);
+    border-radius: var(--r-raised);
+}
+
+.progress-now {
+    margin: 0;
+    font-size: var(--text-display);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: var(--tracking-display);
+    font-variant-numeric: tabular-nums;
+}
+
+.progress-unit {
+    font-size: var(--text-md);
+    font-weight: 700;
+    letter-spacing: normal;
+}
+
+.progress-change {
+    margin: var(--space-sm) 0 0;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--muted);
+}
+
+.progress-change-up {
+    color: var(--success);
+}
+
+.progress-empty {
+    padding: var(--space-2xl) 0;
+    text-align: center;
+}
+
+.progress-ranges {
+    display: flex;
+    gap: var(--space-sm);
+}
+
+.progress-ranges .btn {
+    flex: 1;
+    min-height: 34px;
+    padding: 0;
+}
+
+.progress-records {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-md);
+}
+
+.progress-record {
+    padding: var(--space-md) var(--space-lg);
+    border-radius: var(--r-card);
+}
+
+.progress-record-label {
+    margin: 0;
+    font-size: var(--text-xs);
+    font-weight: 600;
+    color: var(--muted);
+}
+
+.progress-record-value {
+    margin: 0;
+    font-size: var(--text-md);
+    font-weight: 800;
+    letter-spacing: var(--tracking-tight);
+    font-variant-numeric: tabular-nums;
+}
+
+.progress-row {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-md);
+    padding: var(--space-md) 0;
+    border-top: 1px solid var(--border);
+    font-size: var(--text-sm);
+    color: var(--muted);
+    text-decoration: none;
+}
+
+.progress-row:last-child {
+    padding-bottom: 0;
+}
+
+.progress-row:focus-visible {
+    outline: 2px solid var(--accent-ink);
+    outline-offset: 2px;
+}
+
+.progress-row-date {
+    flex-shrink: 0;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.progress-row-sets {
+    text-align: right;
+}

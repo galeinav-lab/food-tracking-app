@@ -1,5 +1,5 @@
 import { http } from "./http-client";
-import { IUser } from "../models/user";
+import { IUser, IWorkoutPreferences } from "../models/user";
 
 export type ActivityLevel = "sedentary" | "light" | "moderate" | "active";
 
@@ -14,6 +14,12 @@ export const userService = {
     // PUT /api/user/water-target — set the daily water target (ml).
     async setWaterTarget(waterTargetMl: number): Promise<IUser> {
         const data = await http.put<{ user: IUser }>("/user/water-target", { waterTargetMl });
+        return data.user;
+    },
+
+    // PUT /api/user/workout-preferences — RIR box on/off, weight step.
+    async setWorkoutPreferences(input: Partial<IWorkoutPreferences>): Promise<IUser> {
+        const data = await http.put<{ user: IUser }>("/user/workout-preferences", input);
         return data.user;
     },
 };

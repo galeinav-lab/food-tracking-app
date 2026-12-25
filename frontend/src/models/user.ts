@@ -1,9 +1,16 @@
 import { INutrition } from "./nutrition";
 
 // Mirrors backend IUserPreferences.
+export interface IWorkoutPreferences {
+    trackRir: boolean;
+    weightStepKg: number;
+}
+
 export interface IUserPreferences {
     units: "metric" | "imperial";
     timezone: string;
+    // Missing on a session saved in localStorage before this setting existed.
+    workouts?: IWorkoutPreferences;
 }
 
 // Mirrors backend IUserProfile (onboarding-collected body stats, metric).
@@ -13,6 +20,8 @@ export interface IUserProfile {
     age?: number;
     sex?: "male" | "female";
 }
+
+export const DEFAULT_WORKOUT_PREFERENCES: IWorkoutPreferences = { trackRir: true, weightStepKg: 2.5 };
 
 // Safe user — mirrors backend `toSafeObject()` output (never includes passwordHash).
 // `goals` reuses the shared nutrition shape (calories/protein/carbs/fat/fiber).

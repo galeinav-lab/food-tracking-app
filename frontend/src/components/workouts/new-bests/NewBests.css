@@ -1,0 +1,52 @@
+.new-best {
+    display: flex;
+    align-items: center;
+    gap: var(--space-md);
+    color: var(--text);
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.new-best:focus-visible {
+    outline: 2px solid var(--accent-ink);
+    outline-offset: 2px;
+    border-radius: var(--r-control);
+}
+
+.new-best-icon {
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: var(--r-control);
+    background: var(--accent-soft);
+}
+
+.new-best-icon svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: var(--accent-ink);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.new-best-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.new-best-name {
+    font-size: var(--text-sm);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.new-best-text {
+    font-size: var(--text-xs);
+    color: var(--muted);
+}

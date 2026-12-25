@@ -1,0 +1,103 @@
+/* Cards = .glass (+ .panel); this is layout and text only. */
+.workouts-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-md);
+}
+
+.workouts-range {
+    margin: 0;
+    font-size: var(--text-sm);
+    font-weight: 500;
+    color: var(--muted);
+}
+
+.workouts-title {
+    margin: 0;
+    font-size: var(--text-xl);
+    font-weight: 800;
+    line-height: 1.2;
+}
+
+.workouts-log {
+    flex-shrink: 0;
+    min-height: 44px;
+    white-space: nowrap;
+    box-shadow: var(--shadow-accent);
+}
+
+.workouts-plus {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+}
+
+.workouts-recent-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 32px;
+    margin-bottom: var(--space-sm);
+}
+
+.workouts-all {
+    color: var(--accent-ink);
+    background: none;
+}
+
+.workouts-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+    padding: var(--space-lg);
+    border-radius: var(--r-card);
+    color: var(--text);
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform var(--dur-press) var(--ease-out);
+}
+
+.workouts-card:active {
+    transform: scale(0.98);
+}
+
+.workouts-card:focus-visible {
+    outline: 2px solid var(--accent-ink);
+    outline-offset: 2px;
+}
+
+.workouts-card-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-md);
+}
+
+.workouts-card-name {
+    min-width: 0;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.workouts-card-date {
+    flex-shrink: 0;
+    font-size: var(--text-xs);
+    font-weight: 500;
+    color: var(--muted);
+}
+
+.workouts-card-meta {
+    font-size: var(--text-sm);
+    color: var(--muted);
+}
+
+.workouts-card-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-xs);
+    margin-top: var(--space-xs);
+}

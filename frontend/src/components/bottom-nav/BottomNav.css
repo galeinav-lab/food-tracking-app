@@ -125,7 +125,7 @@
 }
 
 /* Fan-out choice buttons (hidden until open) — a tight 2×2 cluster above the +:
-   [ Meal | Workout ] on top, [ Barcode | Photo ] below. .glass-float gives them
+   [ Meal | Saved ] below, [ Scan | Photo ] on top. .glass-float gives them
    the near-opaque float surface (no blur); base transition = the CLOSING direction (quick
    ease-in reverse); the .bn-open rules override with the springy staggered
    entrance, bottom row first so the cluster grows out of the +. */
@@ -176,10 +176,9 @@
     transition: transform var(--dur-slow) var(--ease-spring), opacity var(--dur-base) var(--ease-out);
 }
 
-/* Grid targets, growing upward from the +. Two thumb-reachable rows hold the four
-   WORKING actions (2 per row at x ±45), and the lone coming-soon placeholder sits
-   centered on top. Max span is 45 + 42 = 87px each side (174px) — easily fits 375px.
-   Stagger radiates outward: meal → saved → workout → scan → photo. */
+/* Grid targets, growing upward from the +: two rows of two at x ±45. Max span is
+   45 + 42 = 87px each side (174px) — easily fits 375px.
+   Stagger radiates outward: meal → saved → scan → photo. */
 .bn-open .bn-fan-meal {
     transform: translate(-45px, -72px) scale(1);
 }
@@ -189,18 +188,13 @@
     transition-delay: var(--stagger);
 }
 
-.bn-open .bn-fan-workout {
+.bn-open .bn-fan-scan {
     transform: translate(-45px, -142px) scale(1);
     transition-delay: calc(var(--stagger) * 2);
 }
 
-.bn-open .bn-fan-scan {
+.bn-open .bn-fan-photo {
     transform: translate(45px, -142px) scale(1);
     transition-delay: calc(var(--stagger) * 3);
-}
-
-.bn-open .bn-fan-photo {
-    transform: translate(0, -212px) scale(1);
-    transition-delay: calc(var(--stagger) * 4);
 }
 

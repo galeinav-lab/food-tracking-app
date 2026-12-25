@@ -1,0 +1,12 @@
+.confirm-text {
+    margin: 0 0 var(--space-md);
+    font-size: var(--text-base);
+    color: var(--muted);
+}
+
+.confirm-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-md);
+    margin-top: var(--space-lg);
+}

@@ -54,11 +54,10 @@ export function targetText(item: Pick<IRoutineItem, "targetSets" | "repMin" | "r
 }
 
 export function recordText(record: IRecord): string {
-    const set = record.weightKg === 0 ? "Bodyweight" : fmtNum(record.weightKg ?? 0) + " kg";
     switch (record.kind) {
         case "weight":
         case "reps":
-            return set + " × " + record.reps;
+            return record.weightKg ? fmtNum(record.weightKg) + " kg × " + record.reps : record.reps + " reps";
         case "est1rm":
             return fmtNum(record.value, 1) + " kg";
         case "volume":

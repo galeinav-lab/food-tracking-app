@@ -229,7 +229,7 @@ function MetricChart({ series, metric, rangeText, hasHistory }: MetricChartProps
                 )}
             </div>
 
-            <ResponsiveContainer width="100%" height={180}>
+            <ResponsiveContainer width="100%" height={190}>
                 <LineChart data={points} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                     <CartesianGrid vertical={false} stroke={colors.grid} />
                     <XAxis
@@ -239,6 +239,7 @@ function MetricChart({ series, metric, rangeText, hasHistory }: MetricChartProps
                         axisLine={chartTheme.axisLine}
                         tickLine={false}
                         minTickGap={28}
+                        tickMargin={10}
                     />
                     <YAxis
                         domain={["auto", "auto"]}

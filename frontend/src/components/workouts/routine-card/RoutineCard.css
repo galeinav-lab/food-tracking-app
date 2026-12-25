@@ -23,6 +23,7 @@
     font-size: var(--text-sm);
     font-weight: 600;
     color: var(--accent-ink);
+    text-decoration: none;
 }
 
 /* As many equal columns as fit; more days wrap to a second row. */
@@ -30,6 +31,11 @@
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
     gap: var(--space-sm);
+}
+
+/* Four would leave one alone on the second row. */
+.routine-card-days-four {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .routine-day {

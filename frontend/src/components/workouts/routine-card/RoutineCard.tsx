@@ -47,7 +47,11 @@ function RoutineCard({ routine, today }: RoutineCardProps): JSX.Element {
                 </Link>
             </div>
 
-            <div className="routine-card-days">
+            <div
+                className={
+                    routine.days.length === 4 ? "routine-card-days routine-card-days-four" : "routine-card-days"
+                }
+            >
                 {routine.days.map((day) => {
                     const isNext = day._id === routine.nextDayId;
                     return (

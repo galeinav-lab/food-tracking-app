@@ -14,6 +14,7 @@ import { NutritionTotals, ParsedFoodItem, ParsedNutrition } from "../types/nutri
 import { CalculatedGoals, OnboardingInput } from "../types/onboarding";
 import { LabelValues, ScanLabelResult } from "../types/saved-food";
 import { SavedFoodBaseUnit } from "../models/saved-food";
+import { aiLimitService } from "./ai-limit-service";
 
 // The model's raw (pre-conversion) label read, exactly as the prompt specifies.
 interface RawLabelRead {
@@ -170,7 +171,33 @@ class AIService {
         return this.client;
     }
 
+    // Every call to the Anthropic API goes through here, and only real calls do: it
+    // takes one of the user's daily requests first (429 when none are left) and gives
+    // it back if the API fails. An answer we can't parse still counts.
+    private async askModel(userId: string, params: Anthropic.MessageCreateParamsNonStreaming): Promise<string> {
+        const requestId = await aiLimitService.reserve(userId);
+        let response: Anthropic.Message;
+        try {
+            response = await this.getClient().messages.create(params);
+        } catch (err) {
+            await aiLimitService
+                .release(requestId)
+                .catch((releaseError) => console.error("Failed to give back an AI request", releaseError));
+            if (err instanceof Anthropic.APIError) {
+                throw new BadGatewayError(`AI service failed (${err.status}): ${err.message}`);
+            }
+            throw new BadGatewayError(`AI service unreachable: ${(err as Error).message}`);
+        }
+
+        const textBlock = response.content.find((b) => b.type === "text");
+        if (!textBlock || textBlock.type !== "text") {
+            throw new BadGatewayError("AI response contained no text block");
+        }
+        return textBlock.text;
+    }
+
     public async analyzeFood(
+        userId: string,
         description: string,
         opts: AnalyzeFoodOptions = {}
     ): Promise<ParsedNutrition> {
@@ -192,7 +219,7 @@ class AIService {
         }
 
         // AI call
-        const parsed = await this.callAnthropic(description, opts);
+        const parsed = await this.callAnthropic(userId, description, opts);
 
         // Write through (best-effort; only when no extra context was used)
         if (!skipCache) {
@@ -215,34 +242,21 @@ class AIService {
      * Ask the AI for recommended daily nutrition goals for a person, then
      * VALIDATE + CLAMP the result server-side so we never trust an unsafe target.
      */
-    public async calculateGoals(input: OnboardingInput): Promise<CalculatedGoals> {
-        let response;
-        try {
-            response = await this.getClient().messages.create({
-                model: MODEL,
-                max_tokens: MAX_TOKENS,
-                system: [
-                    {
-                        type: "text",
-                        text: GOALS_SYSTEM_PROMPT,
-                        cache_control: { type: "ephemeral" },
-                    },
-                ],
-                messages: [{ role: "user", content: this.buildGoalsMessage(input) }],
-            });
-        } catch (err) {
-            if (err instanceof Anthropic.APIError) {
-                throw new BadGatewayError(`AI service failed (${err.status}): ${err.message}`);
-            }
-            throw new BadGatewayError(`AI service unreachable: ${(err as Error).message}`);
-        }
+    public async calculateGoals(userId: string, input: OnboardingInput): Promise<CalculatedGoals> {
+        const text = await this.askModel(userId, {
+            model: MODEL,
+            max_tokens: MAX_TOKENS,
+            system: [
+                {
+                    type: "text",
+                    text: GOALS_SYSTEM_PROMPT,
+                    cache_control: { type: "ephemeral" },
+                },
+            ],
+            messages: [{ role: "user", content: this.buildGoalsMessage(input) }],
+        });
 
-        const textBlock = response.content.find((b) => b.type === "text");
-        if (!textBlock || textBlock.type !== "text") {
-            throw new BadGatewayError("AI response contained no text block");
-        }
-
-        const aiGoals = this.parseGoals(textBlock.text);
+        const aiGoals = this.parseGoals(text);
         return this.applySafetyClamp(aiGoals, input);
     }
 
@@ -259,51 +273,38 @@ class AIService {
      * per-serving values with valuesArePer100:false + needsServingSize:true so the
      * UI can ask the user for the serving size and convert with a real number.
      */
-    public async readNutritionLabel(imageBase64: string): Promise<ScanLabelResult> {
+    public async readNutritionLabel(userId: string, imageBase64: string): Promise<ScanLabelResult> {
         const { data, mediaType } = this.prepareImage(imageBase64);
 
-        let response;
-        try {
-            response = await this.getClient().messages.create({
-                model: MODEL,
-                max_tokens: MAX_TOKENS,
-                system: [
-                    {
-                        type: "text",
-                        text: LABEL_SYSTEM_PROMPT,
-                        cache_control: { type: "ephemeral" },
-                    },
-                ],
-                messages: [
-                    {
-                        role: "user",
-                        content: [
-                            // Vision: the photo travels as an image content block.
-                            {
-                                type: "image",
-                                source: { type: "base64", media_type: mediaType, data },
-                            },
-                            {
-                                type: "text",
-                                text: "Read this nutrition label and return the JSON described in your instructions.",
-                            },
-                        ],
-                    },
-                ],
-            });
-        } catch (err) {
-            if (err instanceof Anthropic.APIError) {
-                throw new BadGatewayError(`AI service failed (${err.status}): ${err.message}`);
-            }
-            throw new BadGatewayError(`AI service unreachable: ${(err as Error).message}`);
-        }
+        const text = await this.askModel(userId, {
+            model: MODEL,
+            max_tokens: MAX_TOKENS,
+            system: [
+                {
+                    type: "text",
+                    text: LABEL_SYSTEM_PROMPT,
+                    cache_control: { type: "ephemeral" },
+                },
+            ],
+            messages: [
+                {
+                    role: "user",
+                    content: [
+                        // Vision: the photo travels as an image content block.
+                        {
+                            type: "image",
+                            source: { type: "base64", media_type: mediaType, data },
+                        },
+                        {
+                            type: "text",
+                            text: "Read this nutrition label and return the JSON described in your instructions.",
+                        },
+                    ],
+                },
+            ],
+        });
 
-        const textBlock = response.content.find((b) => b.type === "text");
-        if (!textBlock || textBlock.type !== "text") {
-            throw new BadGatewayError("AI response contained no text block");
-        }
-
-        const parsed = this.parseLabel(textBlock.text);
+        const parsed = this.parseLabel(text);
         return this.toPer100(parsed);
     }
 
@@ -540,44 +541,28 @@ class AIService {
     }
 
     private async callAnthropic(
+        userId: string,
         description: string,
         opts: AnalyzeFoodOptions
     ): Promise<ParsedNutrition> {
-        let response;
-        try {
-            response = await this.getClient().messages.create({
-                model: MODEL,
-                max_tokens: MAX_TOKENS, // hard cap on the reply length (cost/safety)
-                system: [
-                    {
-                        type: "text",
-                        text: SYSTEM_PROMPT,
-                        // Anthropic PROMPT CACHING: the (long, unchanging) system prompt
-                        // is cached on their side, so repeated calls are cheaper/faster.
-                        cache_control: { type: "ephemeral" },
-                    },
-                ],
-                // "messages" is the conversation; we send a single user turn. The
-                // model replies in `response.content` as blocks (we want the text one).
-                messages: [{ role: "user", content: this.buildUserMessage(description, opts) }],
-            });
-        } catch (err) {
-            if (err instanceof Anthropic.APIError) {
-                throw new BadGatewayError(
-                    `AI service failed (${err.status}): ${err.message}`
-                );
-            }
-            throw new BadGatewayError(
-                `AI service unreachable: ${(err as Error).message}`
-            );
-        }
+        const text = await this.askModel(userId, {
+            model: MODEL,
+            max_tokens: MAX_TOKENS, // hard cap on the reply length (cost/safety)
+            system: [
+                {
+                    type: "text",
+                    text: SYSTEM_PROMPT,
+                    // Anthropic PROMPT CACHING: the (long, unchanging) system prompt
+                    // is cached on their side, so repeated calls are cheaper/faster.
+                    cache_control: { type: "ephemeral" },
+                },
+            ],
+            // "messages" is the conversation; we send a single user turn. The
+            // model replies in `response.content` as blocks (we want the text one).
+            messages: [{ role: "user", content: this.buildUserMessage(description, opts) }],
+        });
 
-        const textBlock = response.content.find((b) => b.type === "text");
-        if (!textBlock || textBlock.type !== "text") {
-            throw new BadGatewayError("AI response contained no text block");
-        }
-
-        return this.parseAndValidate(textBlock.text);
+        return this.parseAndValidate(text);
     }
 
     private parseAndValidate(text: string): ParsedNutrition {

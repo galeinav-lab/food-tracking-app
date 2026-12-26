@@ -3,8 +3,8 @@
 // idea here is INTERCEPTORS — hooks that run on EVERY request/response in one
 // place, so we don't repeat "attach token" / "handle errors" in every call:
 //   • request interceptor  → adds the JWT auth header
-//   • response interceptor → centralizes error handling (401 logout, auto-report,
-//     and converting any failure into a typed ApiError the UI can catch).
+//   • response interceptor → centralizes error handling (401 logout, auto-report
+//     except for expected errors, and converting any failure into a typed ApiError the UI can catch).
 import axios, { AxiosError, AxiosRequestConfig } from "axios";
 import { IApiResponse, IErrorEnvelope } from "../models/api-response";
 import { tokenStore } from "./token-store";
@@ -70,6 +70,14 @@ instance.interceptors.response.use(
             return Promise.reject(new ApiError(message, status));
         }
 
+        const apiError = new ApiError(message, status);
+        if (status === 429) {
+            // A limit was reached: expected, so no report and no toast. The form
+            // shows the backend's message. `reported` keeps the global handler quiet too.
+            apiError.reported = true;
+            return Promise.reject(apiError);
+        }
+
         // Capture the failing call's real detail for the crash inbox + the manual
         // reporter, then auto-report and surface a friendly, dismissable toast.
         const httpMethod = error.config?.method?.toUpperCase();
@@ -89,7 +97,6 @@ instance.interceptors.response.use(
         );
 
         // Mark as already-reported so a later unhandledrejection won't double-report.
-        const apiError = new ApiError(message, status);
         apiError.reported = true;
         return Promise.reject(apiError);
     }

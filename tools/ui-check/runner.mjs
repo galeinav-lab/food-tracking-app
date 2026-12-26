@@ -64,6 +64,7 @@ export async function prepare({ send }) {
 export async function runJob({ send, evaluate }, job, { dpr = 2 } = {}) {
     await send("Emulation.setDeviceMetricsOverride", { width: job.width, height: job.height, deviceScaleFactor: dpr, mobile: true });
     await fetch(`${MOCK}/__slow?ms=${job.slow ?? 0}`);
+    await fetch(`${MOCK}/__ai?limit=${job.aiLimit ? 1 : 0}`); // the daily AI limit is used up
     await fetch(`${MOCK}/__broken?on=${job.broken ? 1 : 0}`); // ErrorBoundary screen
     await fetch(`${MOCK}/__streak?state=${job.streak ?? "pending"}`); // Home streak card state
     await fetch(`${MOCK}/__workouts?empty=${job.workouts === "empty" ? 1 : 0}&fail=${job.workouts === "error" ? 1 : 0}&rir=${job.rir === false ? 0 : 1}`);

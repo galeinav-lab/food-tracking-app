@@ -180,7 +180,8 @@ Context rules:
 
 ## 4. Shared building blocks — use these, never a per-screen copy
 
-- **Buttons** — `.btn` + `.btn-primary` (lime fill, dark text) / `.btn-secondary` / `.btn-danger`,
+- **Buttons** — `.btn` + `.btn-primary` (lime fill, dark text) / `.btn-secondary` / `.btn-danger` (red text) /
+  `.btn-danger-fill` (red fill, only for the last step of something that can't be undone),
   optional `.btn-sm` / `.btn-block` / `.btn-icon`. Press-compress, focus ring in `--accent-ink`,
   hover gated to `(hover: hover)`. `.btn-strong` (filled with the text colour) is the main action inside a
   card on a screen that already has an accent one; `.btn-dashed` ends a list with "+ Add …". Toggles: `.btn-secondary` + `aria-pressed="true"`. Waiting on the

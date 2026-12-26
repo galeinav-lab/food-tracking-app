@@ -83,9 +83,11 @@ food-track-project/
   deleteById); domain services extend it and pass their Mongoose model to `super()`.
 - **Controllers are thin** — parse `req`, call a service, `sendSuccess`, `catch → next(err)`. No business logic.
 - **Services hold all logic** and are exported as singletons (e.g. `foodService`).
-- **Middleware** (`middleware/`): `tokenMiddleware.validateToken` (JWT gate, sets `req.user`),
+- **Middleware** (`middleware/`): `tokenMiddleware.validateToken` (JWT gate, sets `req.user`; also checks that
+  the user still exists, because a token outlives a deleted account: no user = 401, a database error = 500),
   `validateBody(schema)` (Joi, strips unknown keys), `errorMiddleware.catchAll` (global handler,
-  registered LAST), `authLimiter` (rate-limit on auth), `adminMiddleware` (error-inbox key), `logger`,
+  registered LAST), `authLimiter` (rate-limit on auth, per IP),
+  `deleteAccountLimiter` (5 password attempts per 15 min, per user), `adminMiddleware` (error-inbox key), `logger`,
   and — scoped to the `/api/saved-foods/scan-label` path **only** — a 10mb `express.json()` parser
   registered *before* the default one (the default 100kb limit would 413 a label photo before any
   handler runs; body-parser marks the body read, so the default parser below it skips that path).
@@ -93,7 +95,7 @@ food-track-project/
   global.
 
 **Request lifecycle (typical authed call):**
-`helmet → cors → express.json → logger → router → tokenMiddleware (401 if bad JWT) →
+`helmet → cors → express.json → logger → router → tokenMiddleware (401 if bad JWT or no such user) →
 validateBody (400 if invalid) → controller → service → model/Mongo → sendSuccess`.
 Any throw / `next(err)` → `errorMiddleware.catchAll` (logs 5xx fully; in prod hides 5xx detail).
 
@@ -107,6 +109,9 @@ plus public `/api/health`.
 is behind `tokenMiddleware`, `GET /` returns the user's exercises (optional `?muscleGroup=` filter, validated
 in the controller since `validateBody` only covers bodies), `POST /` creates, `PATCH /:id` partially updates,
 `DELETE /:id` removes (and takes the exercise out of the user's routines). An exercise's `kind` can't change.
+`GET /starters` lists the ready-made exercises the user doesn't have yet (names compared trimmed, any case);
+`POST /starters { names }` adds the chosen ones: a name outside the list is a 400, one already in the library is
+skipped.
 
 **`/api/workouts`** (routines, logged workouts and everything computed from them), also fully behind the token:
 
@@ -119,8 +124,11 @@ in the controller since `validateBody` only covers bodies), `POST /` creates, `P
 | `GET / POST /routines`, `PUT / DELETE /routines/:id`, `POST /routines/:id/activate` | Routine CRUD. A new routine becomes the active one; there is one active routine per user. |
 | `GET /sessions?from=&to=&limit=`, `POST /sessions`, `GET / PUT / DELETE /sessions/:id` | Logged workouts. A single read or save returns `{ session, records, numberInWeek }`. |
 
-`PUT /api/user/workout-preferences` saves `{ trackRir?, weightStepKg? }`. All of them use the same ownership
+`PUT /api/user/workout-preferences` saves `{ trackRir?, weightStepKg? }`. All of these use the same ownership
 gate: 400 on a malformed id, 404 when missing, 403 when it belongs to someone else.
+
+`DELETE /api/user { password }` deletes the account (§6). A wrong password is a **400**, not a 401: the frontend
+logs out on every 401.
 
 ---
 
@@ -135,11 +143,12 @@ gate: 400 on a malformed id, 404 when missing, 403 when it belongs to someone el
 | **SavedFood** | `saved_foods` | A reusable food the user can re-log without an AI call: macros stored **per 100** units of its `baseUnit` (`g`/`ml`), scaled by `amount / 100` when logged. `source` records the origin (`manual` / `ai` from a parsed log / `label` from a scanned nutrition label). Index `{userId, name}`. |
 | **NutritionCache** | `nutrition_caches` | Caches AI food results by a normalized key. `unique` key; **TTL index** auto-deletes after 90 days; `hitCount`. |
 | **ExerciseEntry** | `exercise_entries` | ⚠️ The calorie-**BURN** log (not the workout log): `type`, `caloriesBurned`, optional `durationMin`/`note`, `date` (`YYYY-MM-DD` string). `source: "workout"` marks a row made from a workout's cardio; only the server sets it. Multiple per day allowed. Feeds `DailySummary` + the deficit. |
-| **StrengthExercise** | `strength_exercises` | The user's **exercise library**: `name`, `kind` (`strength` / `cardio`; a row without one is strength) and, for strength, `muscleGroup` (back/chest/biceps/triceps/shoulders/abs/legs). Optional `sets`/`reps`/`weightKg` are only the starting suggestion for an exercise that has no logged workout. `MUSCLE_GROUPS` is exported from this model and is the **single source** for the schema enum, the Joi validator and the controller's `?muscleGroup=` check (`frontend/src/models/strength.ts` mirrors it). |
+| **StrengthExercise** | `strength_exercises` | The user's **exercise library**: `name`, `kind` (`strength` / `cardio`; a row without one is strength) and, for strength, `muscleGroup` (back/chest/biceps/triceps/shoulders/abs/legs). Optional `sets`/`reps`/`weightKg` are only the starting suggestion for an exercise that has no logged workout. `STARTER_EXERCISES` (name + muscle group, offered and never added on their own) lives here too. `MUSCLE_GROUPS` is exported from this model and is the **single source** for the schema enum, the Joi validator and the controller's `?muscleGroup=` check (`frontend/src/models/strength.ts` mirrors it). |
 | **Routine** | `routines` | `name`, `isActive`, ordered `days[]` (`name`, ordered `items[]` with an exercise and its target: sets × rep range, or minutes). Day `_id`s survive edits, so past workouts stay linked to their day. |
 | **WorkoutSession** | `workout_sessions` | One **dated** workout, kept forever: `date` (`YYYY-MM-DD`, never in the future), optional `name` and routine link, `entries[]`. An entry holds `sets[]` (`weightKg` 0 = bodyweight, `reps`, optional `rir`) or `cardio` (`minutes`, `distanceKm`, `calories`, `addToBurn`, `burnEntryId`). Name, kind and muscle group are **snapshots**, so history survives a renamed or deleted exercise. |
 | **WaterDay** | `water_days` | Running daily total `waterMl`. **Unique compound `{userId,date}`** → safe upsert+`$inc`. |
 | **WeightEntry** | `weight_entries` | `weightKg`, `date` (`YYYY-MM-DD`). **Unique `{userId,date}`** → one per day (re-log overwrites). |
+| **AiRequest** | `ai_requests` | One row per call to the Anthropic API: `userId`, `createdAt`. Counted for the daily AI limit (§6). Index `{userId, createdAt}`; a **TTL index** removes rows after 24 hours, but late, so counting always filters by time. |
 | **ErrorReport** | `error_reports` | Friends-and-family crash inbox: short `errorId`, source, message/stack, screen/route, apiUrl/status, backend error, userNote, user id/email. Secrets scrubbed before save. |
 
 **Key design choice — DailySummary + recompute:** `foodService.recomputeDailySummary(userId, dateString, tz)`
@@ -156,6 +165,13 @@ deficit and the streak are both calculated from it on each request.
   check `NutritionCache` → on miss call Claude with a strict JSON-only **system prompt** → **parse +
   runtime type-guard** the JSON (never trust the LLM) → write back to cache. Edits pass previous
   description as context and **bypass cache**.
+- **AI limit** — 20 requests per user in any 24 hours (`AI_REQUESTS_PER_DAY` in `services/ai-limit-service.ts`),
+  one total for meals, meal edits, label scans and goals. Every Anthropic call goes through
+  `aiService.askModel(userId, …)`, which runs after the cache lookup and image checks, so a cached meal or a bad
+  photo costs nothing. It **reserves first** (insert a row, count the window, over the limit → delete the row and
+  throw `TooManyRequestsError` = 429), so two requests at once can't both take the last one; at that moment
+  both can be refused. If the API call fails the row is deleted; an answer that can't be parsed still counts.
+  The frontend shows the message in the form and keeps the input (the label scanner keeps the photo).
 - **Saved foods + label scanning** — a `SavedFood` holds macros **per 100** units, so re-logging costs
   no AI call: `POST /api/food/log-saved` scales `per100 × amount/100` into a normal one-item `FoodLog`.
   They're created by hand, from an already-logged AI meal (`/saved-foods/from-log/:logId` — needs the
@@ -183,8 +199,10 @@ deficit and the streak are both calculated from it on each request.
   workout is right on the next read. A record is strictly better than every earlier workout; the first
   workout of an exercise is a baseline, not a record. The next routine day is the one after the last day
   done, wrapping around, whatever the weekday.
-- **Progression suggestion** (`suggestNext`) — from the last logged workout: every set at the top of the
-  rep range → add the user's weight step; otherwise the same weight, aiming for the top of the range.
+- **Progression suggestion** (`suggestNext`) — from the last logged workout of a weighted exercise with a rep
+  range: all planned sets done and every one at `repMax` → add the user's weight step and go back to `repMin`
+  reps; fewer sets than planned → same weight, do them all (a missing set repeats the last one); otherwise the
+  same weight. When the weight stays, each set gets last time's reps + 1, never above `repMax`. RIR plays no part.
   Without a range (not from a routine) → the same weight and one more rep on the first set. Bodyweight → one
   more rep per set. No history → the library row's own numbers, if it has any.
 - **Cardio → calorie burn** — `workout-service.ts` creates an `ExerciseEntry` through `exerciseService` for
@@ -200,12 +218,25 @@ deficit and the streak are both calculated from it on each request.
 - **Logging a workout** — set rows start empty with last time's numbers as placeholders, so nothing that
   wasn't done is saved by accident; **Use** fills in the suggestion, and rows left empty are skipped. A changed
   but unsaved workout is kept in localStorage under `ft_workout_draft_<userId>` (`utils/workout-draft.ts`) and
-  cleared on save. After a save or delete the screen calls `bump()`, so a cardio burn shows on Home at once.
+  cleared on save. `decideDraft` says what happens when a new log opens: today's draft for the same routine day
+  (or no `?day=`) comes back by itself; any other one is asked about first (`draft-question/`), and nothing is
+  deleted until the user picks "Start". Editing never uses drafts. After a save or delete the screen calls `bump()`, so a cardio burn shows on Home at once.
 - **Exercise library** — `strength-service.ts` is plain CRUD, listed `createdAt` **asc** so the order never
   reshuffles. The first read adds a few default cardio exercises, once per user. `<ExercisePicker>` (workout log,
-  routine editor) and `<ExerciseForm>` are the only places to pick or edit an exercise.
+  routine editor) and `<ExerciseForm>` are the only places to pick or edit an exercise. `<StarterExercises>` is the
+  one sheet for choosing starters, opened from My exercises and the picker; its button is prominent while the
+  library has no strength exercises and gone when no starters are left.
 - **Workout settings** — Track RIR and the weight step live in `User.preferences.workouts`, so they follow
-  the account. Turning RIR off hides its box everywhere; values already logged are kept.
+  the account. Turning RIR off hides its box and its values everywhere; values already logged are kept.
+- **Writing sets out** — only `setsText` / `lastTimeText` (`utils/workout-format.ts`):
+  `82.5 kg × 8 · 7 · 6 (RIR 2 · 1 · 0)`, per weight group, `–` for a set without RIR, no brackets when none has it.
+  They take `trackRir` (from `useWorkoutPreferences()`), so RIR is shown or hidden in one place.
+- **Account deletion** — `userService.deleteAccount`: checks the password, deletes the user's rows from every model
+  in `USER_DATA_MODELS`, and the `User` last, so a failure halfway can be retried. ⚠️ **Every new model with a
+  `userId` must be added to that list.** `NutritionCache` stays; it isn't linked to a user. In Settings,
+  `<DeleteAccountSheet>` then removes the workout draft and `ft_streak_toast` (not `ft_theme`) and logs out.
+- **Expected errors** — `http-client.ts` auto-reports every failed call except 401, 429 and the statuses a call
+  lists in `expectedStatuses` (e.g. 400 for a wrong password on account deletion). Those are only shown in the form.
 - **Weight tracking** — the `/weight` page (log form + actual-vs-target chart + history) is routed and
   works as it always did, but it is **no longer in the bottom nav**; its entry point is the
   **Track Weight** row in Settings. Two pieces live outside the page so they exist exactly once:
@@ -323,6 +354,8 @@ deficit and the streak are both calculated from it on each request.
 
 **Backend (per domain):**
 1. **Model** — `models/x.ts` (schema + interface; add indexes; `YYYY-MM-DD` string dates for day-keyed data).
+   With a `userId`: add it to `USER_DATA_MODELS` in `user-service.ts`, or it outlives a deleted account.
+   An AI call goes through `aiService.askModel`, so it counts toward the daily limit.
 2. **Types** — `types/x.ts` (input/result interfaces, no `any`).
 3. **Validation** — `validation/x.validation.ts` (Joi schema).
 4. **Service** — `services/x-service.ts` (extend `BaseService` if CRUD; all logic here; ownership checks;

@@ -1,0 +1,21 @@
+.delete-account {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-md);
+}
+
+.delete-account-text {
+    margin: 0;
+    color: var(--muted);
+}
+
+.delete-account-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-md);
+    margin-top: var(--space-sm);
+}
+
+.delete-account-actions .btn {
+    flex: 1 1 auto;
+}

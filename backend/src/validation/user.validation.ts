@@ -9,6 +9,10 @@ export const setWaterTargetSchema = Joi.object({
     waterTargetMl: Joi.number().integer().min(100).max(20000).required(),
 });
 
+export const deleteAccountSchema = Joi.object({
+    password: Joi.string().min(1).max(128).required(),
+});
+
 export const setWorkoutPreferencesSchema = Joi.object({
     trackRir: Joi.boolean().optional(),
     weightStepKg: Joi.number().min(0.5).max(10).optional(),

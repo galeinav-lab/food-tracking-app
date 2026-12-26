@@ -15,11 +15,11 @@ interface StreakCardProps {
 
 // Which user + day the "goal reached" toast was last shown for, per device. Kept
 // in localStorage so a reload or refetch can't show it twice in one day.
-const TOAST_KEY = "ft_streak_toast";
+export const STREAK_TOAST_KEY = "ft_streak_toast";
 
 function toastAlreadyShown(userId: string, today: string): boolean {
     try {
-        const saved = JSON.parse(localStorage.getItem(TOAST_KEY) ?? "null") as { userId?: string; date?: string } | null;
+        const saved = JSON.parse(localStorage.getItem(STREAK_TOAST_KEY) ?? "null") as { userId?: string; date?: string } | null;
         return saved?.userId === userId && saved?.date === today;
     } catch {
         return false;
@@ -28,7 +28,7 @@ function toastAlreadyShown(userId: string, today: string): boolean {
 
 function rememberToast(userId: string, today: string): void {
     try {
-        localStorage.setItem(TOAST_KEY, JSON.stringify({ userId, date: today }));
+        localStorage.setItem(STREAK_TOAST_KEY, JSON.stringify({ userId, date: today }));
     } catch {
         // Storage unavailable (private mode): the toast may repeat, nothing breaks.
     }

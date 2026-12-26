@@ -1,8 +1,45 @@
+import { Model } from "mongoose";
+import { AiRequest } from "../models/ai-request";
+import { DailySummary } from "../models/daily-summary";
+import { ErrorReport } from "../models/error-report";
+import { ExerciseEntry } from "../models/exercise-entry";
+import { FoodLog } from "../models/food-log";
+import { Goal } from "../models/goal";
+import { Routine } from "../models/routine";
+import { SavedFood } from "../models/saved-food";
+import { StrengthExercise } from "../models/strength-exercise";
 import { User } from "../models/user";
-import { UnauthorizedError } from "../models/client-error";
-import { SetActivityLevelInput, SetWaterTargetInput, SetWorkoutPreferencesInput } from "../types/user";
+import { WaterDay } from "../models/water-day";
+import { WeightEntry } from "../models/weight-entry";
+import { WorkoutSession } from "../models/workout-session";
+import { UnauthorizedError, ValidationError } from "../models/client-error";
+import {
+    DeleteAccountInput,
+    SetActivityLevelInput,
+    SetWaterTargetInput,
+    SetWorkoutPreferencesInput,
+} from "../types/user";
 import { calculateEnergy } from "../utils/energy";
 import { foodService } from "./food-service";
+import { secureService } from "./secure-service";
+
+// Every model with a userId. A NEW ONE MUST BE ADDED HERE, or its rows would
+// outlive the account. (NutritionCache isn't linked to a user.)
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const USER_DATA_MODELS: Model<any>[] = [
+    Goal,
+    FoodLog,
+    DailySummary,
+    SavedFood,
+    ExerciseEntry,
+    StrengthExercise,
+    Routine,
+    WorkoutSession,
+    WaterDay,
+    WeightEntry,
+    ErrorReport,
+    AiRequest,
+];
 
 class UserService {
 
@@ -73,6 +110,22 @@ class UserService {
         }
         await user.save();
         return user.toSafeObject();
+    }
+
+    // Deletes the account and everything in it. The user goes last, so if something
+    // fails halfway they can still log in and try again.
+    public async deleteAccount(userId: string, input: DeleteAccountInput): Promise<void> {
+        const user = await User.findById(userId).select("+passwordHash").exec();
+        if (!user) throw new UnauthorizedError("User not found");
+
+        // 400 and not 401: the frontend logs out on every 401.
+        const ok = await secureService.comparePassword(input.password, user.passwordHash);
+        if (!ok) throw new ValidationError("That password isn't right.");
+
+        for (const model of USER_DATA_MODELS) {
+            await model.deleteMany({ userId }).exec();
+        }
+        await user.deleteOne();
     }
 
 }

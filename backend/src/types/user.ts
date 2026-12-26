@@ -8,6 +8,11 @@ export interface SetWaterTargetInput {
     waterTargetMl: number;
 }
 
+// DELETE /api/user
+export interface DeleteAccountInput {
+    password: string;
+}
+
 // PUT /api/user/workout-preferences: at least one field.
 export interface SetWorkoutPreferencesInput {
     trackRir?: boolean;

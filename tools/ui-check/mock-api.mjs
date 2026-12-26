@@ -131,6 +131,17 @@ http.createServer((req, res) => {
         const error = "You've used your 20 AI requests for the last 24 hours. Try again in about 3 hours. Saved foods still work.";
         return setTimeout(() => { res.statusCode = 429; res.end(JSON.stringify({ success: false, error, status: 429 })); }, delayMs);
     }
+    // Deleting the account: the password "wrong" answers 400, any other one works.
+    if (url.pathname === "/api/user" && req.method === "DELETE") {
+        let body = "";
+        req.on("data", (chunk) => { body += chunk; });
+        req.on("end", () => {
+            const wrong = JSON.parse(body || "{}").password === "wrong";
+            res.statusCode = wrong ? 400 : 200;
+            res.end(JSON.stringify(wrong ? { success: false, error: "That password isn't right.", status: 400 } : { success: true, data: { deleted: true } }));
+        });
+        return;
+    }
     // Login always fails here — used only to screenshot the form's error state.
     if (url.pathname === "/api/auth/login") {
         return setTimeout(() => { res.statusCode = 401; res.end(JSON.stringify({ success: false, error: "Invalid email or password", status: 401 })); }, delayMs);

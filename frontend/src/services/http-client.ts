@@ -39,6 +39,14 @@ export class ApiError extends Error {
     }
 }
 
+// Statuses a call can expect and handles in its own form (e.g. a wrong password),
+// so they aren't auto-reported.
+declare module "axios" {
+    interface AxiosRequestConfig {
+        expectedStatuses?: number[];
+    }
+}
+
 const instance = axios.create({
     baseURL: BASE_URL,
     headers: { "Content-Type": "application/json" },
@@ -71,8 +79,8 @@ instance.interceptors.response.use(
         }
 
         const apiError = new ApiError(message, status);
-        if (status === 429) {
-            // A limit was reached: expected, so no report and no toast. The form
+        if (status === 429 || error.config?.expectedStatuses?.includes(status)) {
+            // Expected (429 = a limit was reached), so no report and no toast: the form
             // shows the backend's message. `reported` keeps the global handler quiet too.
             apiError.reported = true;
             return Promise.reject(apiError);

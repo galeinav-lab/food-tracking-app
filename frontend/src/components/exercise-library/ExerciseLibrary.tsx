@@ -2,13 +2,14 @@ import { type JSX, useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { strengthService } from "../../services/strength.service";
 import { ApiError } from "../../services/http-client";
-import { GROUP_LABEL, IStrengthExercise, LIBRARY_GROUPS, groupOf } from "../../models/strength";
+import { GROUP_LABEL, IStarterExercise, IStrengthExercise, LIBRARY_GROUPS, groupOf } from "../../models/strength";
 import ActionMenu from "../action-menu/ActionMenu";
 import ConfirmSheet from "../confirm-sheet/ConfirmSheet";
 import ExerciseForm from "../exercise-form/ExerciseForm";
 import PageHead from "../page-head/PageHead";
 import Sheet from "../sheet/Sheet";
 import Skeleton, { SkeletonGroup } from "../skeleton/Skeleton";
+import StarterExercises from "../starter-exercises/StarterExercises";
 import "./ExerciseLibrary.css";
 
 // Settings → My exercises: the library by muscle group, then Cardio. Names and
@@ -18,24 +19,38 @@ function ExerciseLibrary(): JSX.Element {
     const [loading, setLoading] = useState(true);
     const [loadError, setLoadError] = useState(false);
 
+    const [starters, setStarters] = useState<IStarterExercise[]>([]);
+    const [choosingStarters, setChoosingStarters] = useState(false);
+
     // "new" = the add form; otherwise the exercise being edited.
     const [editing, setEditing] = useState<IStrengthExercise | "new" | null>(null);
     const [toDelete, setToDelete] = useState<IStrengthExercise | null>(null);
     const [deleting, setDeleting] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
+    // Without the starters the rest of the list still works.
+    const loadStarters = useCallback(async () => {
+        try {
+            setStarters(await strengthService.listStarters());
+        } catch (err) {
+            console.error("Failed to load starter exercises", err);
+            setStarters([]);
+        }
+    }, []);
+
     const load = useCallback(async () => {
         setLoading(true);
         setLoadError(false);
         try {
-            setExerciseList(await strengthService.list());
+            const [list] = await Promise.all([strengthService.list(), loadStarters()]);
+            setExerciseList(list);
         } catch (err) {
             console.error("Failed to load exercises", err);
             setLoadError(true);
         } finally {
             setLoading(false);
         }
-    }, []);
+    }, [loadStarters]);
 
     useEffect(() => {
         void load();
@@ -48,6 +63,7 @@ function ExerciseLibrary(): JSX.Element {
                 : [...list, saved]
         );
         setEditing(null);
+        void loadStarters(); // a new or renamed exercise can match a starter
     };
 
     const closeDelete = (): void => {
@@ -62,6 +78,7 @@ function ExerciseLibrary(): JSX.Element {
             await strengthService.remove(exercise._id);
             setExerciseList((list) => list.filter((ex) => ex._id !== exercise._id));
             closeDelete();
+            void loadStarters();
         } catch (err) {
             setError(err instanceof ApiError ? err.message : "Failed to delete the exercise");
         } finally {
@@ -73,6 +90,17 @@ function ExerciseLibrary(): JSX.Element {
         group,
         exercises: exerciseList.filter((ex) => groupOf(ex) === group),
     })).filter((g) => g.exercises.length > 0);
+
+    const hasStrength = exerciseList.some((ex) => ex.kind === "strength");
+    const starterButton = starters.length > 0 && !loading && !loadError && (
+        <button
+            type="button"
+            className={hasStrength ? "btn library-starters glass" : "btn btn-primary btn-block"}
+            onClick={() => setChoosingStarters(true)}
+        >
+            Add starter exercises
+        </button>
+    );
 
     return (
         <div className="page-stack">
@@ -98,6 +126,8 @@ function ExerciseLibrary(): JSX.Element {
                     </button>
                 </div>
             )}
+
+            {!hasStrength && starterButton}
 
             {!loading && !loadError && groups.length === 0 && (
                 <p className="hint">No exercises yet. Add the ones you train with.</p>
@@ -126,6 +156,19 @@ function ExerciseLibrary(): JSX.Element {
                         </div>
                     </section>
                 ))}
+
+            {hasStrength && starterButton}
+
+            {choosingStarters && (
+                <StarterExercises
+                    starters={starters}
+                    onAdded={() => {
+                        setChoosingStarters(false);
+                        void load();
+                    }}
+                    onClose={() => setChoosingStarters(false)}
+                />
+            )}
 
             {editing && (
                 <Sheet

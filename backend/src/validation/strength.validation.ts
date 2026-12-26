@@ -1,5 +1,5 @@
 import Joi from "joi";
-import { EXERCISE_KINDS, MUSCLE_GROUPS } from "../models/strength-exercise";
+import { EXERCISE_KINDS, MUSCLE_GROUPS, STARTER_EXERCISES } from "../models/strength-exercise";
 
 // Bounds mirror the Mongoose schema so a bad payload is rejected at the edge with
 // a readable 400 instead of surfacing as a Mongoose validation error later.
@@ -20,6 +20,16 @@ export const createStrengthExerciseSchema = Joi.object({
     sets: sets.optional(),
     reps: reps.optional(),
     weightKg: weightKg.optional(),
+});
+
+const starterName = Joi.string()
+    .trim()
+    .insensitive()
+    .valid(...STARTER_EXERCISES.map((ex) => ex.name))
+    .messages({ "any.only": "names must come from the starter list" });
+
+export const addStartersSchema = Joi.object({
+    names: Joi.array().items(starterName).min(1).max(STARTER_EXERCISES.length).required(),
 });
 
 export const updateStrengthExerciseSchema = Joi.object({

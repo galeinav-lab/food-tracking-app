@@ -12,6 +12,11 @@ export interface CreateStrengthExerciseInput {
     weightKg?: number;
 }
 
+// POST /api/strength/starters: names from STARTER_EXERCISES.
+export interface AddStartersInput {
+    names: string[];
+}
+
 // PATCH /api/strength/:id: partial edit, at least one field. `kind` can't change.
 export interface UpdateStrengthExerciseInput {
     muscleGroup?: MuscleGroup;

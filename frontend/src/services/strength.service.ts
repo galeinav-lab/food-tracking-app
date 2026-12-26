@@ -1,5 +1,6 @@
 import { http } from "./http-client";
 import {
+    IStarterExercise,
     ICreateStrengthExerciseInput,
     IStrengthDeleteResult,
     IStrengthExercise,
@@ -16,6 +17,16 @@ export const strengthService = {
     // POST /api/strength
     create(input: ICreateStrengthExerciseInput): Promise<IStrengthExercise> {
         return http.post<IStrengthExercise>("/strength", input);
+    },
+
+    // GET /api/strength/starters — only the ones not in the library yet.
+    listStarters(): Promise<IStarterExercise[]> {
+        return http.get<IStarterExercise[]>("/strength/starters");
+    },
+
+    // POST /api/strength/starters
+    addStarters(names: string[]): Promise<IStrengthExercise[]> {
+        return http.post<IStrengthExercise[]>("/strength/starters", { names });
     },
 
     // PATCH /api/strength/:id — partial.

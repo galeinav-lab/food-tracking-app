@@ -121,9 +121,20 @@ const progress = (exercise) => {
 
 const findExercise = (path) => library.find((ex) => ex._id === path.split("/")[4]) ?? byName("Bench press");
 
+const starters = [
+    ["back", "Pull-up", "Lat pulldown", "Barbell row", "Seated cable row", "One-arm dumbbell row"],
+    ["chest", "Bench press", "Incline dumbbell press", "Machine chest press", "Cable fly", "Push-up"],
+    ["shoulders", "Overhead press", "Dumbbell shoulder press", "Lateral raise", "Rear delt fly", "Face pull"],
+    ["biceps", "Barbell curl", "Dumbbell curl", "Hammer curl", "Preacher curl"],
+    ["triceps", "Triceps pushdown", "Overhead triceps extension", "Skull crusher", "Close-grip bench press"],
+    ["legs", "Squat", "Deadlift", "Romanian deadlift", "Leg press", "Leg extension", "Leg curl", "Hip thrust", "Bulgarian split squat", "Calf raise"],
+    ["abs", "Cable crunch", "Hanging leg raise", "Crunch", "Ab wheel rollout"],
+].flatMap(([muscleGroup, ...names]) => names.map((name) => ({ name, muscleGroup })));
+
 // [pattern, (url, empty) => data]; "empty" = a user who hasn't logged or planned anything.
 export const workoutRoutes = [
-    [/^\/api\/strength/, () => library],
+    [/^\/api\/strength\/starters/, (url, empty) => (empty ? starters : starters.filter((s) => !byName(s.name)))],
+    [/^\/api\/strength/, (url, empty) => (empty ? library.filter((ex) => ex.kind === "cardio") : library)],
     [/^\/api\/workouts\/summary\/week/, (url, empty) => (empty ? { ...summary, records: [], thisWeek: emptyWeek, lastWeek: emptyWeek } : summary)],
     [/^\/api\/workouts\/prefill/, (url) => {
         const picked = routine.days.find((d) => d._id === url.searchParams.get("routineDayId")) ?? routine.days[0];

@@ -6,6 +6,8 @@ import {
     DEFAULT_CARDIO_NAMES,
     IStrengthExercise,
     MuscleGroup,
+    STARTER_EXERCISES,
+    StarterExercise,
     StrengthExercise,
 } from "../models/strength-exercise";
 import { Routine } from "../models/routine";
@@ -24,6 +26,8 @@ import { BaseService } from "./base-service";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyFilter = any;
+
+const normalizeName = (name: string): string => name.trim().toLowerCase();
 
 class StrengthService extends BaseService<IStrengthExercise> {
 
@@ -59,6 +63,24 @@ class StrengthService extends BaseService<IStrengthExercise> {
         const filter: AnyFilter = { userId: new Types.ObjectId(userId) };
         if (muscleGroup) filter.muscleGroup = muscleGroup;
         return StrengthExercise.find(filter).sort({ createdAt: 1, _id: 1 }).exec();
+    }
+
+    // The starter exercises that aren't in the library yet.
+    public async listStarters(userId: string): Promise<StarterExercise[]> {
+        const mine: AnyFilter = { userId: new Types.ObjectId(userId) };
+        const rows = await StrengthExercise.find(mine, "name").lean().exec();
+        const taken = new Set(rows.map((row) => normalizeName(row.name)));
+        return STARTER_EXERCISES.filter((ex) => !taken.has(normalizeName(ex.name)));
+    }
+
+    // Adds the chosen starters. The ones already in the library are skipped, so
+    // sending the same request again adds nothing.
+    public async addStarters(userId: string, names: string[]): Promise<IStrengthExercise[]> {
+        const chosen = new Set(names.map(normalizeName));
+        const starters = (await this.listStarters(userId)).filter((ex) => chosen.has(normalizeName(ex.name)));
+        return StrengthExercise.insertMany(
+            starters.map((ex) => ({ ...ex, userId: new Types.ObjectId(userId), kind: "strength" as const }))
+        );
     }
 
     // Single ownership gate for every read/write by id: 404 when it doesn't exist,

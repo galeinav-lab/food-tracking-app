@@ -1,0 +1,62 @@
+.starters {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-lg);
+}
+
+.starters-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-md);
+    margin-bottom: var(--space-sm);
+}
+
+.starters-group {
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--muted);
+}
+
+.starters-list {
+    border-radius: var(--r-control);
+    overflow: hidden;
+}
+
+.starters-item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-md);
+    min-height: 46px;
+    padding: var(--space-sm) var(--space-md);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.starters-item + .starters-item {
+    border-top: 1px solid var(--border);
+}
+
+.starters-item input {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    accent-color: var(--accent);
+}
+
+.starters-item input:focus-visible {
+    outline: 2px solid var(--accent-ink);
+    outline-offset: 2px;
+}
+
+/* Stays at the bottom of the sheet while the list scrolls behind it. It covers the
+   sheet's own bottom padding, so nothing shows under the button. */
+.starters-action {
+    --sheet-end: calc(var(--space-xl) + env(safe-area-inset-bottom, 0px));
+    position: sticky;
+    bottom: calc(-1 * var(--sheet-end));
+    margin-bottom: calc(-1 * var(--sheet-end));
+    padding: var(--space-md) 0 var(--sheet-end);
+    background: var(--glass-float-bg);
+}

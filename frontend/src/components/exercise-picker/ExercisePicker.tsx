@@ -1,9 +1,10 @@
 import { type JSX, useCallback, useEffect, useState } from "react";
 import { strengthService } from "../../services/strength.service";
-import { GROUP_LABEL, IStrengthExercise, LIBRARY_GROUPS, groupOf } from "../../models/strength";
+import { GROUP_LABEL, IStarterExercise, IStrengthExercise, LIBRARY_GROUPS, groupOf } from "../../models/strength";
 import ExerciseForm from "../exercise-form/ExerciseForm";
 import Sheet from "../sheet/Sheet";
 import Skeleton, { SkeletonGroup } from "../skeleton/Skeleton";
+import StarterExercises from "../starter-exercises/StarterExercises";
 import "./ExercisePicker.css";
 
 interface ExercisePickerProps {
@@ -21,19 +22,32 @@ function ExercisePicker({ usedIds, onPick, onClose }: ExercisePickerProps): JSX.
     const [loadError, setLoadError] = useState(false);
     const [query, setQuery] = useState("");
     const [creating, setCreating] = useState(false);
+    const [starters, setStarters] = useState<IStarterExercise[]>([]);
+    const [choosingStarters, setChoosingStarters] = useState(false);
+
+    // Without the starters the rest of the list still works.
+    const loadStarters = useCallback(async () => {
+        try {
+            setStarters(await strengthService.listStarters());
+        } catch (err) {
+            console.error("Failed to load starter exercises", err);
+            setStarters([]);
+        }
+    }, []);
 
     const load = useCallback(async () => {
         setLoading(true);
         setLoadError(false);
         try {
-            setExerciseList(await strengthService.list());
+            const [list] = await Promise.all([strengthService.list(), loadStarters()]);
+            setExerciseList(list);
         } catch (err) {
             console.error("Failed to load exercises", err);
             setLoadError(true);
         } finally {
             setLoading(false);
         }
-    }, []);
+    }, [loadStarters]);
 
     useEffect(() => {
         void load();
@@ -45,6 +59,30 @@ function ExercisePicker({ usedIds, onPick, onClose }: ExercisePickerProps): JSX.
         group,
         exercises: matches.filter((ex) => groupOf(ex) === group),
     })).filter((g) => g.exercises.length > 0);
+
+    const hasStrength = exerciseList.some((ex) => ex.kind === "strength");
+    const starterButton = starters.length > 0 && (
+        <button
+            type="button"
+            className={hasStrength ? "btn btn-secondary btn-block" : "btn btn-primary btn-block"}
+            onClick={() => setChoosingStarters(true)}
+        >
+            Add starter exercises
+        </button>
+    );
+
+    if (choosingStarters) {
+        return (
+            <StarterExercises
+                starters={starters}
+                onAdded={() => {
+                    setChoosingStarters(false);
+                    void load();
+                }}
+                onClose={() => setChoosingStarters(false)}
+            />
+        );
+    }
 
     if (creating) {
         return (
@@ -90,6 +128,8 @@ function ExercisePicker({ usedIds, onPick, onClose }: ExercisePickerProps): JSX.
 
                 {!loading && !loadError && (
                     <>
+                        {!hasStrength && starterButton}
+
                         {matches.length === 0 && (
                             <p className="hint">{search ? `Nothing called "${query.trim()}" yet.` : "No exercises yet."}</p>
                         )}
@@ -120,6 +160,7 @@ function ExercisePicker({ usedIds, onPick, onClose }: ExercisePickerProps): JSX.
                         <button type="button" className="btn btn-dashed btn-block" onClick={() => setCreating(true)}>
                             + Create {search && matches.length === 0 ? '"' + query.trim() + '"' : "new"}
                         </button>
+                        {hasStrength && starterButton}
                     </>
                 )}
             </div>

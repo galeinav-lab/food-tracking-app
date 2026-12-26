@@ -48,6 +48,12 @@ export interface IStrengthExercise {
     updatedAt: string;
 }
 
+// GET /api/strength/starters: a ready-made exercise the user can choose to add.
+export interface IStarterExercise {
+    name: string;
+    muscleGroup: MuscleGroup;
+}
+
 // POST /api/strength
 export interface ICreateStrengthExerciseInput {
     kind: ExerciseKind;

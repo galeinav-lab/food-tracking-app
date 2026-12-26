@@ -5,9 +5,9 @@
  *   1. Pretend the YYYY-MM-DD is midnight UTC (a "guess").
  *   2. Ask Intl what wall-clock time that UTC instant maps to in the target tz.
  *   3. The difference is the tz offset at that moment. Subtract it from the guess
- *      to land on actual midnight in that tz, expressed as UTC.
- *
- * This handles DST correctly because the offset is computed per-instant.
+ *      to land on midnight in that tz, expressed as UTC.
+ *   4. The clock may change between the guess and that midnight, so read the offset
+ *      again there and use that one.
  */
 
 /** Format a Date as YYYY-MM-DD in the given IANA timezone. */
@@ -55,14 +55,16 @@ export function startOfDayUtc(yyyymmdd: string, timeZone: string): Date {
         throw new Error(`Invalid date string: ${yyyymmdd}`);
     }
     const guess = new Date(`${yyyymmdd}T00:00:00Z`);
-    const offset = tzOffsetMs(guess, timeZone);
-    return new Date(guess.getTime() - offset);
+    const first = new Date(guess.getTime() - tzOffsetMs(guess, timeZone));
+    const start = new Date(guess.getTime() - tzOffsetMs(first, timeZone));
+    // Where the clock skips midnight itself, `start` can land on the day before.
+    return toDateStringInTz(start, timeZone) === yyyymmdd ? start : first;
 }
 
 /** UTC instant for midnight at the END of `yyyymmdd` (= start of the next day). */
 export function endOfDayUtc(yyyymmdd: string, timeZone: string): Date {
-    const start = startOfDayUtc(yyyymmdd, timeZone);
-    return new Date(start.getTime() + 24 * 60 * 60 * 1000);
+    // Not start + 24 hours: a day with a clock change has 23 or 25.
+    return startOfDayUtc(addDaysToDateString(yyyymmdd, 1), timeZone);
 }
 
 /**

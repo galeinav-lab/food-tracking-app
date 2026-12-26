@@ -405,9 +405,6 @@ respect Express route order; call the recompute helper on any change to a day's 
     the draft question and the delete-account sheet. The `jest` paths in `package.json` are there because CRA's
     Jest can't load React Router 7 by itself.
   - *Not covered:* the other screens (use `tools/ui-check/`), and real AI answers.
-- **Known bug: a day starts an hour off on the two clock-change days.** `startOfDayUtc` (`date-tz.ts`) takes the
-  offset at UTC midnight, which in Israel is already after the change. A meal added later for that spring Friday is
-  stored an hour early and also shows up on the day before. Two `test.failing` cases in `date-tz.test.ts` hold the right values.
 - **Crash-reporting is a testing-phase feature** behind `REACT_APP_TESTING` + `ADMIN_REPORT_KEY`; turn off
   for real production.
 - **`User.goals` is vestigial** — the `Goal` collection is authoritative; the embedded field could be removed.

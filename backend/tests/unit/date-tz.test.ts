@@ -60,16 +60,24 @@ describe("clock changes", () => {
         expect(startOfDayUtc("2026-10-26", TZ).toISOString()).toBe("2026-10-25T22:00:00.000Z");
     });
 
-    // KNOWN BUG: startOfDayUtc takes the offset at UTC midnight, which on these two
-    // days is already after the change, so the day starts an hour off. A meal added
-    // later for March 27 is then found on March 26 too. When the bug is fixed these
-    // two tests "fail": change test.failing to test.
-    test.failing("the spring day starts at local midnight", () => {
+    test("the spring day starts at local midnight", () => {
         expect(startOfDayUtc("2026-03-27", TZ).toISOString()).toBe("2026-03-26T22:00:00.000Z");
     });
 
-    test.failing("the autumn day starts at local midnight", () => {
+    test("the autumn day starts at local midnight", () => {
         expect(startOfDayUtc("2026-10-25", TZ).toISOString()).toBe("2026-10-24T21:00:00.000Z");
+    });
+
+    // Some zones change at midnight itself (Santiago, Cairo, Beirut, Havana).
+    const zones = [TZ, "UTC", "America/New_York", "America/Santiago", "Africa/Cairo", "Asia/Beirut", "America/Havana"];
+    test.each(zones)("every day of the year starts at its first moment and ends at the next one: %s", (zone) => {
+        for (let day = "2026-01-01"; day <= "2026-12-31"; day = addDaysToDateString(day, 1)) {
+            const start = startOfDayUtc(day, zone);
+            const justBefore = new Date(start.getTime() - 1);
+            expect(toDateStringInTz(start, zone)).toBe(day);
+            expect(toDateStringInTz(justBefore, zone)).toBe(addDaysToDateString(day, -1));
+            expect(endOfDayUtc(day, zone)).toEqual(startOfDayUtc(addDaysToDateString(day, 1), zone));
+        }
     });
 
 });

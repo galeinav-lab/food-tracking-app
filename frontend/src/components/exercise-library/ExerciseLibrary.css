@@ -3,6 +3,11 @@
     padding: 0 var(--space-lg);
 }
 
+/* On the canvas: white like the cards. */
+.library-starters {
+    color: var(--text);
+}
+
 .library-row {
     display: flex;
     align-items: center;

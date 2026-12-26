@@ -19,16 +19,23 @@ export const fmtNum = (n: number, digits = 2): string => n.toLocaleString(undefi
 
 export const plural = (n: number, word: string): string => n + " " + word + (n === 1 ? "" : "s");
 
-// "82.5 kg × 8 · 7 · 6"; a set at another weight starts a new part: "80 kg × 8, 75 kg × 10"
-export function setsText(sets: Pick<IWorkoutSet, "weightKg" | "reps">[]): string {
-    const parts: { weightKg: number; reps: number[] }[] = [];
+// "82.5 kg × 8 · 7 · 6 (RIR 2 · 1 · 0)"; a set at another weight starts a new part:
+// "80 kg × 8, 75 kg × 10". A set without RIR shows "–"; a part with none has no brackets.
+export function setsText(sets: IWorkoutSet[], showRir: boolean): string {
+    const parts: IWorkoutSet[][] = [];
     for (const set of sets) {
         const current = parts[parts.length - 1];
-        if (current && current.weightKg === set.weightKg) current.reps.push(set.reps);
-        else parts.push({ weightKg: set.weightKg, reps: [set.reps] });
+        if (current && current[0].weightKg === set.weightKg) current.push(set);
+        else parts.push([set]);
     }
     return parts
-        .map((p) => (p.weightKg === 0 ? "Bodyweight" : fmtNum(p.weightKg) + " kg") + " × " + p.reps.join(" · "))
+        .map((part) => {
+            const { weightKg } = part[0];
+            const weight = weightKg === 0 ? "Bodyweight" : fmtNum(weightKg) + " kg";
+            const hasRir = showRir && part.some((s) => s.rir !== undefined);
+            const rir = hasRir ? " (RIR " + part.map((s) => s.rir ?? "–").join(" · ") + ")" : "";
+            return weight + " × " + part.map((s) => s.reps).join(" · ") + rir;
+        })
         .join(", ");
 }
 
@@ -40,8 +47,8 @@ export function cardioText(cardio: { minutes: number; distanceKm?: number; calor
     return parts.join(" · ");
 }
 
-export function lastTimeText(last: Pick<ILastTime, "sets" | "cardio"> | null): string | null {
-    if (last?.sets && last.sets.length > 0) return setsText(last.sets);
+export function lastTimeText(last: Pick<ILastTime, "sets" | "cardio"> | null, showRir: boolean): string | null {
+    if (last?.sets && last.sets.length > 0) return setsText(last.sets, showRir);
     if (last?.cardio) return cardioText(last.cardio);
     return null;
 }

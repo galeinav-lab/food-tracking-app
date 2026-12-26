@@ -194,7 +194,7 @@ class WorkoutService extends BaseService<IWorkoutSession> {
                 if (!exercise) return null;
                 const { targetSets, repMin, repMax, targetMinutes } = item;
                 return {
-                    ...(await this.buildLast(userId, exercise, weightStepKg, { targetSets, repMax })),
+                    ...(await this.buildLast(userId, exercise, weightStepKg, { targetSets, repMin, repMax })),
                     targetSets,
                     repMin,
                     repMax,
@@ -221,7 +221,7 @@ class WorkoutService extends BaseService<IWorkoutSession> {
         userId: string,
         exercise: IStrengthExercise,
         weightStepKg: number,
-        target: { targetSets?: number; repMax?: number }
+        target: { targetSets?: number; repMin?: number; repMax?: number }
     ): Promise<ExerciseLast> {
         const filter: AnyFilter = {
             userId: new Types.ObjectId(userId),

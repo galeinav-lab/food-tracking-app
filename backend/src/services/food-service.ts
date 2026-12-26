@@ -53,7 +53,7 @@ class FoodService extends BaseService<IFoodLog> {
     }
 
     public async logFood(userId: string, input: LogFoodInput): Promise<IFoodLog> {
-        const parsed = await aiService.analyzeFood(input.description);
+        const parsed = await aiService.analyzeFood(userId, input.description);
         const totals = parsed.totals ?? this.sumItems(parsed.items);
 
         return this.createLogAndRecompute(userId, {
@@ -163,7 +163,7 @@ class FoodService extends BaseService<IFoodLog> {
 
         // Re-run AI WITH edit context (and the old description) so the model knows
         // it's a correction. Bypasses NutritionCache.
-        const parsed = await aiService.analyzeFood(input.description, {
+        const parsed = await aiService.analyzeFood(userId, input.description, {
             previousDescription: log.description,
         });
         const newTotals = parsed.totals ?? this.sumItems(parsed.items);

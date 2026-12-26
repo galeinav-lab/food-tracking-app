@@ -52,6 +52,8 @@ function LabelScanner({ onSaved }: LabelScannerProps): JSX.Element {
     const [error, setError] = useState<string | null>(null);
     const [saving, setSaving] = useState(false);
 
+    // Kept when a read fails, so the same photo can be sent again.
+    const [photo, setPhoto] = useState<string | null>(null);
     const [scan, setScan] = useState<IScanLabelResult | null>(null);
     const [servingInput, setServingInput] = useState("");
 
@@ -108,9 +110,11 @@ function LabelScanner({ onSaved }: LabelScannerProps): JSX.Element {
     // Send a captured/selected image to the AI.
     const readLabel = async (imageBase64: string): Promise<void> => {
         setStage("reading");
+        setPhoto(imageBase64);
         setError(null);
         try {
             const result = await savedFoodService.scanLabel(imageBase64);
+            setPhoto(null);
             setScan(result);
             // Per-serving label with no readable serving size -> ask the user for it
             // rather than guessing a portion.
@@ -314,6 +318,15 @@ function LabelScanner({ onSaved }: LabelScannerProps): JSX.Element {
                 <p className="form-error ls-error" role="alert">
                     {error}
                 </p>
+            )}
+
+            {photo && (
+                <div className="ls-photo glass-inset">
+                    <img src={photo} alt="Your last label" className="ls-photo-img" />
+                    <button type="button" className="btn btn-primary btn-sm" onClick={() => void readLabel(photo)}>
+                        Try this photo again
+                    </button>
+                </div>
             )}
 
             {/* Always available: works as a camera fallback AND for existing photos.

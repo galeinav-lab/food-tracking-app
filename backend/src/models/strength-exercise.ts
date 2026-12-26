@@ -35,6 +35,51 @@ export const DEFAULT_CARDIO_NAMES = [
     "Stairs",
 ] as const;
 
+export interface StarterExercise {
+    name: string;
+    muscleGroup: MuscleGroup;
+}
+
+// Offered to the user, who picks the ones they want. Never added on their own.
+export const STARTER_EXERCISES: StarterExercise[] = [
+    { muscleGroup: "back", name: "Pull-up" },
+    { muscleGroup: "back", name: "Lat pulldown" },
+    { muscleGroup: "back", name: "Barbell row" },
+    { muscleGroup: "back", name: "Seated cable row" },
+    { muscleGroup: "back", name: "One-arm dumbbell row" },
+    { muscleGroup: "chest", name: "Bench press" },
+    { muscleGroup: "chest", name: "Incline dumbbell press" },
+    { muscleGroup: "chest", name: "Machine chest press" },
+    { muscleGroup: "chest", name: "Cable fly" },
+    { muscleGroup: "chest", name: "Push-up" },
+    { muscleGroup: "shoulders", name: "Overhead press" },
+    { muscleGroup: "shoulders", name: "Dumbbell shoulder press" },
+    { muscleGroup: "shoulders", name: "Lateral raise" },
+    { muscleGroup: "shoulders", name: "Rear delt fly" },
+    { muscleGroup: "shoulders", name: "Face pull" },
+    { muscleGroup: "biceps", name: "Barbell curl" },
+    { muscleGroup: "biceps", name: "Dumbbell curl" },
+    { muscleGroup: "biceps", name: "Hammer curl" },
+    { muscleGroup: "biceps", name: "Preacher curl" },
+    { muscleGroup: "triceps", name: "Triceps pushdown" },
+    { muscleGroup: "triceps", name: "Overhead triceps extension" },
+    { muscleGroup: "triceps", name: "Skull crusher" },
+    { muscleGroup: "triceps", name: "Close-grip bench press" },
+    { muscleGroup: "legs", name: "Squat" },
+    { muscleGroup: "legs", name: "Deadlift" },
+    { muscleGroup: "legs", name: "Romanian deadlift" },
+    { muscleGroup: "legs", name: "Leg press" },
+    { muscleGroup: "legs", name: "Leg extension" },
+    { muscleGroup: "legs", name: "Leg curl" },
+    { muscleGroup: "legs", name: "Hip thrust" },
+    { muscleGroup: "legs", name: "Bulgarian split squat" },
+    { muscleGroup: "legs", name: "Calf raise" },
+    { muscleGroup: "abs", name: "Cable crunch" },
+    { muscleGroup: "abs", name: "Hanging leg raise" },
+    { muscleGroup: "abs", name: "Crunch" },
+    { muscleGroup: "abs", name: "Ab wheel rollout" },
+];
+
 export interface IStrengthExercise extends Document {
     _id: Types.ObjectId;
     userId: Types.ObjectId;

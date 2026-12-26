@@ -2,6 +2,7 @@ import { type JSX, useCallback, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { workoutService } from "../../services/workout.service";
 import { ApiError } from "../../services/http-client";
+import { useWorkoutPreferences } from "../../store/hooks";
 import { useRefresh } from "../../context/refresh-context";
 import { GROUP_LABEL, groupOf } from "../../models/strength";
 import { ISessionResult } from "../../models/workout";
@@ -25,6 +26,7 @@ function WorkoutDetail(): JSX.Element {
     const { id = "" } = useParams();
     const navigate = useNavigate();
     const { bump, timeZone } = useRefresh();
+    const { trackRir } = useWorkoutPreferences();
     const justSaved = (useLocation().state as { justSaved?: boolean } | null)?.justSaved === true;
 
     const [result, setResult] = useState<ISessionResult | null>(null);
@@ -170,7 +172,7 @@ function WorkoutDetail(): JSX.Element {
                                 <span className="detail-row-name">{entry.name}</span>
                                 <span className="detail-row-group">{GROUP_LABEL[groupOf(entry)]}</span>
                             </span>
-                            <span className="detail-row-sets">{lastTimeText(entry)}</span>
+                            <span className="detail-row-sets">{lastTimeText(entry, trackRir)}</span>
                         </Link>
                     ))}
                 </div>

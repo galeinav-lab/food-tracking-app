@@ -2,6 +2,7 @@ import { NextFunction, Request, Response } from "express";
 import { strengthService } from "../services/strength-service";
 import { MUSCLE_GROUPS, MuscleGroup } from "../models/strength-exercise";
 import {
+    AddStartersInput,
     CreateStrengthExerciseInput,
     UpdateStrengthExerciseInput,
 } from "../types/strength";
@@ -34,6 +35,26 @@ class StrengthController extends BaseController {
                 req.body as CreateStrengthExerciseInput
             );
             this.sendSuccess(res, created, StatusCode.Created);
+        } catch (err) {
+            next(err);
+        }
+    };
+
+    // GET /api/strength/starters
+    public listStarters = async (req: AuthedRequest, res: Response, next: NextFunction): Promise<void> => {
+        try {
+            const userId = this.requireUserId(req);
+            this.sendSuccess(res, await strengthService.listStarters(userId));
+        } catch (err) {
+            next(err);
+        }
+    };
+
+    public addStarters = async (req: AuthedRequest, res: Response, next: NextFunction): Promise<void> => {
+        try {
+            const userId = this.requireUserId(req);
+            const { names } = req.body as AddStartersInput;
+            this.sendSuccess(res, await strengthService.addStarters(userId, names), StatusCode.Created);
         } catch (err) {
             next(err);
         }

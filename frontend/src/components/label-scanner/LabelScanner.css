@@ -86,6 +86,28 @@
     margin-top: var(--space-lg);
 }
 
+/* The photo a failed read left behind, ready to send again. */
+.ls-photo {
+    display: flex;
+    align-items: center;
+    gap: var(--space-md);
+    width: 100%;
+    margin-top: var(--space-md);
+    padding: var(--space-md);
+    border-radius: var(--r-control);
+}
+
+.ls-photo-img {
+    width: 56px;
+    height: 56px;
+    border-radius: var(--r-control);
+    object-fit: cover;
+}
+
+.ls-photo .btn {
+    flex: 1;
+}
+
 .ls-camera-error {
     margin: var(--space-xs) 0 0;
     padding: var(--space-lg);

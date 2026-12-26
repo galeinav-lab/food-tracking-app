@@ -1,8 +1,10 @@
 import { Router } from "express";
 import { userController } from "../controllers/user-controller";
 import { tokenMiddleware } from "../middleware/token-middleware";
+import { deleteAccountLimiter } from "../middleware/rate-limit-middleware";
 import { validateBody } from "../middleware/validate-middleware";
 import {
+    deleteAccountSchema,
     setActivityLevelSchema,
     setWaterTargetSchema,
     setWorkoutPreferencesSchema,
@@ -11,6 +13,8 @@ import {
 export const userRouter = Router();
 
 userRouter.use(tokenMiddleware.validateToken.bind(tokenMiddleware));
+
+userRouter.delete("/", deleteAccountLimiter, validateBody(deleteAccountSchema), userController.deleteAccount);
 
 userRouter.put(
     "/activity-level",

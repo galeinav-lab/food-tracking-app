@@ -1,6 +1,11 @@
 import { NextFunction, Request, Response } from "express";
 import { userService } from "../services/user-service";
-import { SetActivityLevelInput, SetWaterTargetInput, SetWorkoutPreferencesInput } from "../types/user";
+import {
+    DeleteAccountInput,
+    SetActivityLevelInput,
+    SetWaterTargetInput,
+    SetWorkoutPreferencesInput,
+} from "../types/user";
 import { UnauthorizedError } from "../models/client-error";
 import { BaseController } from "./base-controller";
 
@@ -50,6 +55,20 @@ class UserController extends BaseController {
                 req.body as SetWorkoutPreferencesInput
             );
             this.sendSuccess(res, { user });
+        } catch (err) {
+            next(err);
+        }
+    };
+
+    public deleteAccount = async (
+        req: AuthedRequest,
+        res: Response,
+        next: NextFunction
+    ): Promise<void> => {
+        try {
+            const userId = this.requireUserId(req);
+            await userService.deleteAccount(userId, req.body as DeleteAccountInput);
+            this.sendSuccess(res, { deleted: true });
         } catch (err) {
             next(err);
         }

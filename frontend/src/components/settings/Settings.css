@@ -93,3 +93,11 @@
     margin-top: var(--space-sm);
     background: var(--surface); /* on the canvas: the grey fill would vanish into it */
 }
+
+/* Quieter than Log out: plain text, no fill. */
+.settings-delete {
+    margin-top: var(--space-sm);
+    background: none;
+    color: var(--muted);
+    font-size: var(--text-sm);
+}

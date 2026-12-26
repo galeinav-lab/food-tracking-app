@@ -84,9 +84,9 @@ class SavedFoodController extends BaseController {
     // UI, then the normal create endpoint saves it.
     public scanLabel = async (req: AuthedRequest, res: Response, next: NextFunction): Promise<void> => {
         try {
-            this.requireUserId(req); // auth-gated (the AI call costs money)
+            const userId = this.requireUserId(req);
             const { imageBase64 } = req.body as ScanLabelInput;
-            const result = await aiService.readNutritionLabel(imageBase64);
+            const result = await aiService.readNutritionLabel(userId, imageBase64);
             this.sendSuccess(res, result);
         } catch (err) {
             next(err);

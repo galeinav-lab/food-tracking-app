@@ -22,4 +22,9 @@ export const userService = {
         const data = await http.put<{ user: IUser }>("/user/workout-preferences", input);
         return data.user;
     },
+
+    // DELETE /api/user — the account and all its data. 400 = wrong password.
+    deleteAccount(password: string): Promise<{ deleted: boolean }> {
+        return http.delete<{ deleted: boolean }>("/user", { data: { password }, expectedStatuses: [400] });
+    },
 };

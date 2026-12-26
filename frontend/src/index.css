@@ -592,6 +592,12 @@ code {
     color: var(--error);
 }
 
+/* Filled red: the last step of something that can't be undone. */
+.btn-danger-fill {
+    background: var(--error);
+    color: var(--surface);
+}
+
 /* Filled with the text colour: the main action inside a card on a screen that
    already has a lime one. */
 .btn-strong {
@@ -608,7 +614,8 @@ code {
 }
 
 .btn-secondary:disabled,
-.btn-danger:disabled {
+.btn-danger:disabled,
+.btn-danger-fill:disabled {
     opacity: 0.6;
 }
 

@@ -89,6 +89,8 @@ const streakStates = {
 let streakState = "pending";
 let streakHits = 0; // GET /__streak returns how many times the card fetched (refetch checks)
 
+let aiLimit = false; // GET /__ai?limit=1: every AI endpoint answers 429
+const AI_CALLS = /^\/api\/(food\/log(\/\w+)?|saved-foods\/scan-label|onboarding)$/;
 let delayMs = 0; // GET /__slow?ms=N to hold responses (skeleton screenshots)
 let noWorkouts = false; // GET /__workouts?empty=1: no routine, no logged workouts
 let workoutsFail = false; // GET /__workouts?fail=1: every /api/workouts call answers 500
@@ -112,6 +114,7 @@ http.createServer((req, res) => {
         const data = streakStates[streakState] ?? streakStates.pending;
         return setTimeout(() => res.end(JSON.stringify({ success: true, data })), delayMs);
     }
+    if (url.pathname === "/__ai") { aiLimit = url.searchParams.get("limit") === "1"; return res.end("ok"); }
     if (url.pathname === "/__broken") { broken = url.searchParams.get("on") === "1"; return res.end("ok"); }
     if (url.pathname === "/__workouts") {
         noWorkouts = url.searchParams.get("empty") === "1";
@@ -123,6 +126,21 @@ http.createServer((req, res) => {
     if (workoutsFail && url.pathname.startsWith("/api/workouts")) {
         res.statusCode = 500;
         return res.end(JSON.stringify({ success: false, error: "Mock failure", status: 500 }));
+    }
+    if (aiLimit && (req.method === "POST" || req.method === "PUT") && AI_CALLS.test(url.pathname)) {
+        const error = "You've used your 20 AI requests for the last 24 hours. Try again in about 3 hours. Saved foods still work.";
+        return setTimeout(() => { res.statusCode = 429; res.end(JSON.stringify({ success: false, error, status: 429 })); }, delayMs);
+    }
+    // Deleting the account: the password "wrong" answers 400, any other one works.
+    if (url.pathname === "/api/user" && req.method === "DELETE") {
+        let body = "";
+        req.on("data", (chunk) => { body += chunk; });
+        req.on("end", () => {
+            const wrong = JSON.parse(body || "{}").password === "wrong";
+            res.statusCode = wrong ? 400 : 200;
+            res.end(JSON.stringify(wrong ? { success: false, error: "That password isn't right.", status: 400 } : { success: true, data: { deleted: true } }));
+        });
+        return;
     }
     // Login always fails here — used only to screenshot the form's error state.
     if (url.pathname === "/api/auth/login") {

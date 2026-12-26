@@ -1,0 +1,14 @@
+.draft-question-text {
+    margin: 0;
+    font-weight: 600;
+}
+
+.draft-question-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+}
+
+.draft-question-actions .btn {
+    flex: 1 1 auto;
+}

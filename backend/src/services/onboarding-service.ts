@@ -16,7 +16,7 @@ class OnboardingService {
         if (!user) throw new UnauthorizedError("User not found");
 
         // 1. Compute goals via AI, then server-side safety clamp.
-        const { goals, adjustedForSafety } = await aiService.calculateGoals(input);
+        const { goals, adjustedForSafety } = await aiService.calculateGoals(userId, input);
 
         // Re-running onboarding (recalculating targets) applies from today on:
         // pin past days to the maintenance they were logged under first.

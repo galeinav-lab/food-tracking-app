@@ -42,6 +42,12 @@ export class ConflictError extends BaseClientError {
     }
 }
 
+export class TooManyRequestsError extends BaseClientError {
+    constructor(message: string) {
+        super(StatusCode.TooManyRequests, message);
+    }
+}
+
 export class BadGatewayError extends BaseClientError {
     constructor(message: string) {
         super(StatusCode.BadGateway, message);

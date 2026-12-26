@@ -44,7 +44,8 @@ row in Settings (§6). The theme picker (**Customize**, `/settings/customize`) i
 
 ```
 food-track-project/
-├── backend/          Express API (compiles to dist/ via tsc; run: npm run dev | build+start)
+├── README.md         What the app is, how to run it and its tests
+├── backend/          Express API (compiles to dist/ via tsc; run: npm run dev | build+start; tests in tests/)
 │   └── src/
 │       ├── models/       Mongoose schemas + the shared error classes (client-error.ts) + enums
 │       ├── services/     Business logic (the real work) — one class per domain
@@ -68,6 +69,7 @@ food-track-project/
 │       ├── styles/       colors.ts (var(--token) names for recharts/SVG + chart motion), theme.ts (mode/accent)
 │       └── utils/        date.ts (tz-safe dates, mirrors backend date-tz.ts), workout-draft.ts / routine-draft.ts (form state → save request)
 ├── design-system/    nutritrack/MASTER.md — tokens, surface tiers, shared UI blocks (source of truth)
+├── docs/screenshots/ The README's pictures (retake: `shoot.mjs docs/screenshots tools/ui-check/jobs/readme.json`)
 └── tools/ui-check/   Dev-only screenshot tooling (mock API + headless Chrome); not part of any build
 ```
 
@@ -363,7 +365,9 @@ deficit and the streak are both calculated from it on each request.
 5. **Controller** — `controllers/x-controller.ts` (thin; extend `BaseController`; `sendSuccess` / `next(err)`).
 6. **Route** — `routes/x.routes.ts` (`router.use(tokenMiddleware…)`; **specific routes before `/:id`**),
    then mount in `app.ts`.
-7. **Rebuild** before running the compiled server.
+7. **Tests** — pure rules in `tests/unit/`, endpoints in `tests/api/` (ownership 403/404 at least). A model with a
+   `userId` also needs a row in `fillAccount` (`delete-account.test.ts`), which fails until it has one.
+8. **Rebuild** before running the compiled server.
 
 **Frontend:**
 1. **Model** — `models/x.ts` mirroring the response shape.
@@ -377,7 +381,8 @@ deficit and the streak are both calculated from it on each request.
    actions, `<Skeleton>`/`<SkeletonGroup>` for loading, `<PageHead>` for a page with a back arrow, `<ConfirmSheet>`
    for "are you sure?", `<Switch>` for on/off (see `design-system/nutritrack/MASTER.md` §4).
    Accent rule: `--accent` is a fill; accent text/icons/borders use `--accent-ink`.
-4. **Check it visually** — `tools/ui-check/` runs the frontend against a mock API (sample data, no
+4. **Tests** — for logic in `utils/`, a `*.test.ts` next to the file.
+5. **Check it visually** — `tools/ui-check/` runs the frontend against a mock API (sample data, no
    backend, no login) and screenshots routes/states at phone widths in headless Chrome; `audit.mjs`
    there checks text contrast against the rendered background and counts blurred layers. Run either in
    any theme with the `THEME` / `ACCENT` env vars (or per job `theme` / `accent`); check colour changes
@@ -391,9 +396,18 @@ respect Express route order; call the recompute helper on any change to a day's 
 
 ## 10. Known gaps / TODOs (intentionally incomplete)
 
-- **No automated tests.** Only CRA's default `App.test.tsx` (still the template's "learn react" check,
-  so it fails against this app); no backend tests. Pure functions in
-  `energy.ts`/`date-tz.ts`/`streak.ts`/`workout-stats.ts` are the easiest first targets.
+- **Automated tests** — `npm test` in `backend/`, `npm test -- --watchAll=false` in `frontend/`.
+  - *Backend* (`backend/tests/`, Jest; outside `src/`, so not in the build): `unit/` covers `workout-stats.ts`,
+    `energy.ts`, `streak.ts` and `date-tz.ts`; `api/` runs `app` (never `server.ts`) on an in-memory MongoDB: the
+    token gate, ownership, cardio burn, the AI limit, account deletion, starter exercises. `setup-env.ts` sets fake
+    env values before the app loads, so `.env` is never used, and `anthropic-mock.ts` replaces the Anthropic client.
+  - *Frontend* (next to the file they test): `workout-draft.ts`, `routine-draft.ts`, `workout-format.ts`, `date.ts`,
+    the draft question and the delete-account sheet. The `jest` paths in `package.json` are there because CRA's
+    Jest can't load React Router 7 by itself.
+  - *Not covered:* the other screens (use `tools/ui-check/`), and real AI answers.
+- **Known bug: a day starts an hour off on the two clock-change days.** `startOfDayUtc` (`date-tz.ts`) takes the
+  offset at UTC midnight, which in Israel is already after the change. A meal added later for that spring Friday is
+  stored an hour early and also shows up on the day before. Two `test.failing` cases in `date-tz.test.ts` hold the right values.
 - **Crash-reporting is a testing-phase feature** behind `REACT_APP_TESTING` + `ADMIN_REPORT_KEY`; turn off
   for real production.
 - **`User.goals` is vestigial** — the `Goal` collection is authoritative; the embedded field could be removed.

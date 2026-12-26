@@ -1,0 +1,6 @@
+[
+ {"name":"home","width":375,"height":812,"path":"/"},
+ {"name":"workouts","width":375,"height":812,"path":"/workouts"},
+ {"name":"log-workout","width":375,"height":812,"path":"/workouts/log?day=000000000000000000000201","actions":"click(\".suggestion .btn\"); await sleep(300); const s=document.querySelectorAll(\".set-rir\"); [0,2,4].forEach((v,i)=>{const p=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,\"value\").set; p.call(s[i],String(v)); s[i].dispatchEvent(new Event(\"change\",{bubbles:true}));}); await sleep(200);"},
+ {"name":"progress","width":375,"height":812,"path":"/workouts/exercise/000000000000000000000005"}
+]

@@ -1,6 +1,7 @@
 import { type JSX, useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { workoutService } from "../../services/workout.service";
+import { useWorkoutPreferences } from "../../store/hooks";
 import { IRoutine } from "../../models/routine";
 import { GROUP_LABEL, groupOf } from "../../models/strength";
 import { ILastTime } from "../../models/workout";
@@ -14,6 +15,7 @@ import "./Routine.css";
 // targets and what was done last time.
 function Routine(): JSX.Element {
     const [searchParams, setSearchParams] = useSearchParams();
+    const { trackRir } = useWorkoutPreferences();
     const [routine, setRoutine] = useState<IRoutine | null>(null);
     const [loading, setLoading] = useState(true);
     const [loadError, setLoadError] = useState(false);
@@ -141,7 +143,7 @@ function Routine(): JSX.Element {
                 ) : (
                     <ol className="routine-items">
                         {day.items.map((item, index) => {
-                            const lastText = lastTimeText(lastByExercise[item.exerciseId] ?? null);
+                            const lastText = lastTimeText(lastByExercise[item.exerciseId] ?? null, trackRir);
                             return (
                                 <li key={item._id}>
                                     <Link to={"/workouts/exercise/" + item.exerciseId} className="routine-item">

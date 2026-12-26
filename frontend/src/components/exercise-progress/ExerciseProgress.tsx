@@ -2,6 +2,7 @@ import { type JSX, useCallback, useEffect, useState } from "react";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Link, useParams } from "react-router-dom";
 import { workoutService } from "../../services/workout.service";
+import { useWorkoutPreferences } from "../../store/hooks";
 import { GROUP_LABEL, groupOf } from "../../models/strength";
 import { IExerciseProgress, IProgressPoint, ProgressRange } from "../../models/workout";
 import { formatDateLabel, formatDateShort, formatMonth } from "../../utils/date";
@@ -50,6 +51,7 @@ function metricsFor(progress: IExerciseProgress): Metric[] {
 // How one exercise is going: a chart per metric, all-time records and the history.
 function ExerciseProgress(): JSX.Element {
     const { id = "" } = useParams();
+    const { trackRir } = useWorkoutPreferences();
     const [progress, setProgress] = useState<IExerciseProgress | null>(null);
     const [range, setRange] = useState<ProgressRange>("3m");
     const [metricKey, setMetricKey] = useState<MetricKey | null>(null);
@@ -171,7 +173,7 @@ function ExerciseProgress(): JSX.Element {
                         {history.map((row) => (
                             <Link key={row.sessionId} to={"/workouts/" + row.sessionId} className="progress-row">
                                 <span className="progress-row-date">{formatDateLabel(row.date)}</span>
-                                <span className="progress-row-sets">{lastTimeText(row)}</span>
+                                <span className="progress-row-sets">{lastTimeText(row, trackRir)}</span>
                             </Link>
                         ))}
                     </div>

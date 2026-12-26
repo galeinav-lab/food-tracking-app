@@ -21,6 +21,21 @@ const sessionJs = ({ session: kind, rir = true }) =>
         ? "localStorage.clear(); true"
         : `localStorage.setItem("ft_token","mock-token"); localStorage.setItem("ft_user", ${JSON.stringify(JSON.stringify({ ...user(rir), onboardingCompleted: kind !== "new" }))}); true`;
 
+// job.draft = { daysAgo, name, routineDayId } seeds an unsaved workout with one filled set.
+const draftJs = ({ draft }) => {
+    if (!draft) return `localStorage.removeItem("ft_workout_draft_u1"); true`;
+    const date = new Date(Date.now() - (draft.daysAgo ?? 0) * 86400000);
+    const form = {
+        date: new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem" }).format(date),
+        name: draft.name ?? "", routineDayId: draft.routineDayId,
+        entries: [{
+            exerciseId: "000000000000000000000005", name: "Bench press", kind: "strength", muscleGroup: "chest", last: null, suggestion: null,
+            sets: [{ key: "a", kg: "80", reps: "8", rir: null }], cardio: { minutes: "", km: "", kcal: "", addToBurn: true },
+        }],
+    };
+    return `localStorage.setItem("ft_workout_draft_u1", ${JSON.stringify(JSON.stringify(form))}); true`;
+};
+
 // Theme (styles/theme.ts): job.theme / job.accent, else THEME / ACCENT env vars
 // (to run a whole job file in one combination), else the app default Light + Lime.
 const themeJs = (job) => {
@@ -52,7 +67,7 @@ export async function runJob({ send, evaluate }, job, { dpr = 2 } = {}) {
     await fetch(`${MOCK}/__broken?on=${job.broken ? 1 : 0}`); // ErrorBoundary screen
     await fetch(`${MOCK}/__streak?state=${job.streak ?? "pending"}`); // Home streak card state
     await fetch(`${MOCK}/__workouts?empty=${job.workouts === "empty" ? 1 : 0}&fail=${job.workouts === "error" ? 1 : 0}&rir=${job.rir === false ? 0 : 1}`);
-    await evaluate(`localStorage.removeItem("ft_workout_draft_u1"); true`);
+    await evaluate(draftJs(job));
     await evaluate(sessionJs(job));
     await evaluate(themeJs(job));
     // The streak toast shows once a day per device: start each job with it unseen

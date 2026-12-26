@@ -58,7 +58,7 @@ or `CDP_PORT` via environment variables when the defaults don't fit.
   with the "goal reached" toast unseen for today; `streakToastShown: true` marks it as already shown.
   `actions` also get `streak(state)` to switch it mid-job.
 - `workouts`: `"empty"` or `"error"` (see `mock-workouts.mjs` above); `rir`: `false` turns RIR off. Each job
-  starts without an unsaved workout draft.
+  starts without an unsaved workout draft, unless `draft` (`{ daysAgo, name, routineDayId }`) seeds one.
 - `broken`: `true` makes the mock send meals without totals, so the page crashes into the ErrorBoundary.
 - `scroll`: a pixel offset, a CSS selector (that element is scrolled to the top of the screen),
   `"text-under-nav"` (meal rows behind the bottom nav), or `"keep"` (wherever `actions` scrolled).

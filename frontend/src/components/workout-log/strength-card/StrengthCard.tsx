@@ -26,7 +26,7 @@ function rirClass(rir: number | null): string {
 function StrengthCard({ entry, trackRir, menu, onChange }: StrengthCardProps): JSX.Element {
     const { suggestion } = entry;
     const lastSets = entry.last?.sets ?? [];
-    const lastText = lastTimeText(entry.last);
+    const lastText = lastTimeText(entry.last, trackRir);
 
     const changeSet = (key: string, changes: Partial<SetRow>): void =>
         onChange({ ...entry, sets: entry.sets.map((s) => (s.key === key ? { ...s, ...changes } : s)) });

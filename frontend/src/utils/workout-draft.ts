@@ -225,6 +225,17 @@ export function saveDraft(userId: string, form: LogForm): void {
     }
 }
 
+// What to do with an unsaved workout when the log page opens. Today's workout for
+// the same routine day (or with no day asked for) simply comes back; any other one
+// is offered first, so it can't take over the workout the user meant to log.
+export type DraftDecision = "none" | "restore" | "ask";
+
+export function decideDraft(draft: LogForm | null, today: string, dayId: string | null): DraftDecision {
+    if (!draft) return "none";
+    const isSameDay = dayId === null || draft.routineDayId === dayId;
+    return draft.date === today && isSameDay ? "restore" : "ask";
+}
+
 export function clearDraft(userId: string): void {
     localStorage.removeItem(draftKey(userId));
 }

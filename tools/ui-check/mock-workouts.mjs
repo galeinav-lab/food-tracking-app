@@ -24,7 +24,7 @@ const lift = (name, ...groups) => ({ ...snapshot(byName(name)), sets: groups.fla
 const cardio = (name, minutes, distanceKm, calories) => ({ ...snapshot(byName(name)), cardio: { minutes, distanceKm, calories, addToBurn: true } });
 
 const push = [
-    lift("Bench press", sets(82.5, [8, 7, 6], [2, 1, 0])), lift("Incline dumbbell press", sets(26, [10, 10, 9])),
+    lift("Bench press", sets(82.5, [8, 7, 6], [2, 1, 0])), lift("Incline dumbbell press", sets(26, [10, 10, 9], [2, undefined, 1])),
     lift("Lateral raise", sets(10, [15, 15, 12, 12])), lift("Rope pushdown", sets(25, [12, 12]), sets(22.5, [14])),
     cardio("Incline walk", 30, 2.8, 210),
 ];
@@ -75,13 +75,24 @@ const lastOf = (exerciseId) => {
     const entry = sessions.flatMap((s) => s.entries.map((e) => ({ ...e, date: s.date }))).find((e) => e.exerciseId === exerciseId);
     return entry ? { date: entry.date, sets: entry.sets, cardio: entry.cardio } : null;
 };
-const suggest = (exercise, last) => {
+// The same rules as backend utils/workout-stats.ts, for the canned numbers above.
+const suggest = (exercise, last, item) => {
     if (exercise.kind === "cardio" || !last) return null;
     const { weightKg } = last.sets[0];
     if (weightKg === 0) return { sets: last.sets.map((s) => ({ weightKg: 0, reps: s.reps + 1 })), text: "Try one more rep than last time on each set." };
-    return { sets: last.sets.map(() => ({ weightKg: weightKg + 2.5, reps: 8 })), text: `You hit 8 on every set last time. Try ${weightKg + 2.5} kg.` };
+    if (!item) return { sets: last.sets.map((s, i) => (i === 0 ? { weightKg, reps: s.reps + 1 } : { weightKg: s.weightKg, reps: s.reps })), text: `Stay at ${weightKg} kg and try ${last.sets[0].reps + 1} reps on the first set.` };
+    const { targetSets, repMin, repMax } = item;
+    const fit = (list) => Array.from({ length: targetSets }, (_, i) => list[Math.min(i, list.length - 1)]);
+    const weights = (list) => [...new Set(list.map((s) => s.weightKg))].length === 1 ? list[0].weightKg : list.map((s) => s.weightKg).join(" · ");
+    if (last.sets.length >= targetSets && last.sets.every((s) => s.reps >= repMax)) {
+        const next = fit(last.sets.map((s) => ({ weightKg: s.weightKg + 2.5, reps: repMin })));
+        return { sets: next, text: `You hit ${repMax} on every set last time. Try ${weights(next)} kg for ${repMin} reps.` };
+    }
+    const next = fit(last.sets.map((s) => ({ weightKg: s.weightKg, reps: Math.min(repMax, s.reps + 1) })));
+    if (last.sets.length < targetSets) return { sets: next, text: `You did ${last.sets.length} of ${targetSets} sets last time. Stay at ${weights(next)} kg and do all ${targetSets}.` };
+    return { sets: next, text: `Stay at ${weights(next)} kg and aim for ${next.map((s) => s.reps).join(" · ")}.` };
 };
-const lastInfo = (exercise) => { const last = lastOf(exercise._id); return { ...snapshot(exercise), last, suggestion: suggest(exercise, last) }; };
+const lastInfo = (exercise, item) => { const last = lastOf(exercise._id); return { ...snapshot(exercise), last, suggestion: suggest(exercise, last, item) }; };
 
 // Bench-like progress for every lift; Running/Incline walk get minutes, one without km.
 const progress = (exercise) => {
@@ -103,7 +114,7 @@ const progress = (exercise) => {
             : [best("weight", 82.5, { weightKg: 82.5, reps: 8 }), best("est1rm", 104.5, { weightKg: 82.5, reps: 8 }), best("reps", 15, { weightKg: 60, reps: 15 }), best("volume", 1815)],
         history: series.map((p) => ({
             sessionId: p.sessionId, date: p.date,
-            ...(isCardio ? { cardio: { minutes: p.minutes, distanceKm: p.distanceKm } } : { sets: sets(p.weightKg, [p.reps, p.reps - 1, p.reps - 2]) }),
+            ...(isCardio ? { cardio: { minutes: p.minutes, distanceKm: p.distanceKm } } : { sets: sets(p.weightKg, [p.reps, p.reps - 1, p.reps - 2], [2, 1, 0]) }),
         })).reverse(),
     };
 };
@@ -118,7 +129,7 @@ export const workoutRoutes = [
         const picked = routine.days.find((d) => d._id === url.searchParams.get("routineDayId")) ?? routine.days[0];
         return {
             routineId: routine._id, routineDayId: picked._id, dayName: picked.name,
-            items: picked.items.map(({ _id, ...item }) => ({ ...item, ...lastInfo(library.find((ex) => ex._id === item.exerciseId)) })),
+            items: picked.items.map(({ _id, ...item }) => ({ ...item, ...lastInfo(library.find((ex) => ex._id === item.exerciseId), item) })),
         };
     }],
     [/^\/api\/workouts\/exercises\/\w+\/last/, (url) => lastInfo(findExercise(url.pathname))],

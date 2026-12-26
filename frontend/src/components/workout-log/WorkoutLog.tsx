@@ -2,9 +2,8 @@ import { type JSX, useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { workoutService } from "../../services/workout.service";
 import { ApiError } from "../../services/http-client";
-import { useAppSelector } from "../../store/hooks";
+import { useAppSelector, useWorkoutPreferences } from "../../store/hooks";
 import { useRefresh } from "../../context/refresh-context";
-import { DEFAULT_WORKOUT_PREFERENCES } from "../../models/user";
 import { IStrengthExercise } from "../../models/strength";
 import { todayInTimeZone } from "../../utils/date";
 import { moveItem } from "../../utils/list";
@@ -13,6 +12,7 @@ import {
     LogEntry,
     LogForm,
     clearDraft,
+    decideDraft,
     fromPrefill,
     fromSession,
     isCardioFilled,
@@ -26,6 +26,7 @@ import ExercisePicker from "../exercise-picker/ExercisePicker";
 import PageHead from "../page-head/PageHead";
 import Skeleton, { SkeletonGroup } from "../skeleton/Skeleton";
 import CardioCard from "./cardio-card/CardioCard";
+import DraftQuestion from "./draft-question/DraftQuestion";
 import StrengthCard from "./strength-card/StrengthCard";
 import "./WorkoutLog.css";
 
@@ -37,9 +38,8 @@ function WorkoutLog(): JSX.Element {
     const dayId = searchParams.get("day");
     const navigate = useNavigate();
     const { bump, timeZone } = useRefresh();
-    const user = useAppSelector((state) => state.auth.user);
-    const userId = user?._id ?? "";
-    const { trackRir } = user?.preferences.workouts ?? DEFAULT_WORKOUT_PREFERENCES;
+    const userId = useAppSelector((state) => state.auth.user?._id ?? "");
+    const { trackRir } = useWorkoutPreferences();
     const today = todayInTimeZone(timeZone);
 
     const [form, setForm] = useState<LogForm>({ date: today, name: "", entries: [] });
@@ -48,6 +48,8 @@ function WorkoutLog(): JSX.Element {
     // Only a workout the user changed is worth keeping as a draft.
     const [touched, setTouched] = useState(false);
     const [restored, setRestored] = useState(false);
+    // An older unsaved workout the user has to decide about before seeing a form.
+    const [oldDraft, setOldDraft] = useState<LogForm | null>(null);
     const [picking, setPicking] = useState(false);
     const [adding, setAdding] = useState(false);
     const [saving, setSaving] = useState(false);
@@ -57,10 +59,12 @@ function WorkoutLog(): JSX.Element {
         setLoadError(false);
         setError(null);
         const draft = id ? null : loadDraft(userId);
-        if (draft) {
+        const decision = decideDraft(draft, today, dayId);
+        if (draft && decision === "restore") {
             setForm(draft);
             setRestored(true);
             setTouched(true);
+            setOldDraft(null);
             setLoading(false);
             return;
         }
@@ -68,6 +72,7 @@ function WorkoutLog(): JSX.Element {
         setLoading(true);
         setRestored(false);
         setTouched(false);
+        setOldDraft(decision === "ask" ? draft : null);
         try {
             if (id) setForm(fromSession((await workoutService.getSession(id)).session));
             else if (dayId) setForm(fromPrefill(await workoutService.prefill(dayId), today));
@@ -104,6 +109,20 @@ function WorkoutLog(): JSX.Element {
 
     const moveEntry = (index: number, by: number): void =>
         change((f) => ({ ...f, entries: moveItem(f.entries, index, by) }));
+
+    const continueDraft = (): void => {
+        if (!oldDraft) return;
+        setLoadError(false);
+        setForm(oldDraft);
+        setTouched(true);
+        setOldDraft(null);
+    };
+
+    // The new form is already loaded behind the question.
+    const startNew = (): void => {
+        clearDraft(userId);
+        setOldDraft(null);
+    };
 
     const startOver = (): void => {
         clearDraft(userId);
@@ -168,6 +187,16 @@ function WorkoutLog(): JSX.Element {
                 </SkeletonGroup>
             )}
 
+            {!loading && oldDraft && (
+                <DraftQuestion
+                    draft={oldDraft}
+                    newName={dayId ? form.name : ""}
+                    canStart={!loadError}
+                    onContinue={continueDraft}
+                    onStartNew={startNew}
+                />
+            )}
+
             {!loading && loadError && (
                 <div className="load-error">
                     <p className="hint">Couldn't load this workout.</p>
@@ -177,7 +206,7 @@ function WorkoutLog(): JSX.Element {
                 </div>
             )}
 
-            {!loading && !loadError && (
+            {!loading && !loadError && !oldDraft && (
                 <>
                     {restored && (
                         <div className="log-restored glass" role="status">

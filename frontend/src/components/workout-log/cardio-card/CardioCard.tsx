@@ -1,7 +1,7 @@
 import { type JSX } from "react";
 import { Link } from "react-router-dom";
 import { CardioFields, LogEntry, parseNumber } from "../../../utils/workout-draft";
-import { fmtNum, lastTimeText } from "../../../utils/workout-format";
+import { cardioText, fmtNum } from "../../../utils/workout-format";
 import ActionMenu, { ActionMenuItem } from "../../action-menu/ActionMenu";
 import Switch from "../../switch/Switch";
 import "./CardioCard.css";
@@ -17,7 +17,7 @@ interface CardioCardProps {
 // that day's burn (the only thing in a workout that reaches the daily deficit).
 function CardioCard({ entry, isToday, menu, onChange }: CardioCardProps): JSX.Element {
     const { cardio } = entry;
-    const lastText = lastTimeText(entry.last);
+    const lastText = entry.last?.cardio && cardioText(entry.last.cardio);
     const kcal = parseNumber(cardio.kcal);
 
     const change = (changes: Partial<CardioFields>): void =>

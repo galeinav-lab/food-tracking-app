@@ -175,6 +175,7 @@ export interface SuggestionInput {
     // The library row's old numbers, used only when there is no history.
     fallback?: { sets?: number; reps?: number; weightKg?: number };
     // Present when it comes from a routine day.
+    repMin?: number;
     repMax?: number;
     targetSets?: number;
     weightStepKg: number;
@@ -192,7 +193,7 @@ export function fallbackSets(fallback: SuggestionInput["fallback"]): SetInput[] 
 }
 
 export function suggestNext(input: SuggestionInput): Suggestion | null {
-    const { lastSets, repMax, targetSets, weightStepKg } = input;
+    const { lastSets, repMin, repMax, targetSets, weightStepKg } = input;
 
     if (!lastSets || lastSets.length === 0) {
         const old = fallbackSets(input.fallback);
@@ -221,18 +222,44 @@ export function suggestNext(input: SuggestionInput): Suggestion | null {
         };
     }
 
-    if (lastSets.every((s) => s.reps >= repMax)) {
+    const planned = targetSets ?? lastSets.length;
+    const isFinished = lastSets.length >= planned;
+
+    if (isFinished && lastSets.every((s) => s.reps >= repMax)) {
+        const nextReps = repMin ?? repMax;
         const stepUp = (kg: number): number => (kg === 0 ? 0 : Math.min(MAX_KG, round2(kg + weightStepKg)));
+        const sets = fitSetCount(lastSets.map((s) => ({ weightKg: stepUp(s.weightKg), reps: nextReps })), planned);
         return {
-            sets: fitSetCount(lastSets.map((s) => ({ weightKg: stepUp(s.weightKg), reps: repMax })), targetSets),
-            text: "You hit " + repMax + " on every set last time. Try " + formatKg(stepUp(heaviest)) + " kg.",
+            sets,
+            text:
+                "You hit " + repMax + " on every set last time. Try " + weightsText(sets) +
+                " for " + nextReps + (nextReps === 1 ? " rep." : " reps."),
         };
     }
 
+    // Same weight, one more rep on each set. A set that wasn't done repeats the one before it.
+    const sets = fitSetCount(
+        lastSets.map((s) => ({ weightKg: s.weightKg, reps: Math.min(repMax, s.reps + 1) })),
+        planned
+    );
+    if (!isFinished) {
+        return {
+            sets,
+            text:
+                "You did " + lastSets.length + " of " + planned + " sets last time. Stay at " +
+                weightsText(sets) + " and do all " + planned + ".",
+        };
+    }
     return {
-        sets: fitSetCount(lastSets.map((s) => ({ weightKg: s.weightKg, reps: repMax })), targetSets),
-        text: "Stay at " + formatKg(heaviest) + " kg and aim for " + repMax + " on every set.",
+        sets,
+        text: "Stay at " + weightsText(sets) + " and aim for " + sets.map((s) => s.reps).join(" · ") + ".",
     };
+}
+
+// "80 kg", or every set's weight when they differ: "80 · 80 · 70 kg".
+function weightsText(sets: SetInput[]): string {
+    const weights = sets.map((s) => formatKg(s.weightKg));
+    return (new Set(weights).size === 1 ? weights[0] : weights.join(" · ")) + " kg";
 }
 
 // The routine's number of sets wins over last time's: trim, or repeat the last set.

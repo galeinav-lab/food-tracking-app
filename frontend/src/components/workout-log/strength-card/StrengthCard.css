@@ -19,6 +19,7 @@
 }
 
 .suggestion-text {
+    text-wrap: balance;
     flex: 1;
     margin: 0;
     font-size: var(--text-sm);
